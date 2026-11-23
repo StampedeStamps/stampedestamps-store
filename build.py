@@ -68,11 +68,28 @@ UTC = datetime.timezone.utc
 # Cloudflare Web Analytics, the store's one visitor counter: rule 8 of the project instructions allows this one
 # beacon and nothing else (Douglas, Fri 2026-11-06: "Yes, add Cloudflare"). Free, sets no cookies; the token is public
 # by design (it is printed in every page) and counts only on stampedestamps.store. Empty = no counter on the pages
-# this build writes. The five hand-written pages carry the same line just before </body>, and
-# tests/test_build.py checks that every page has it exactly once, with this token.
+# this build writes. The hand-written pages (the five in PAGES, 404, privacy, rhyme-book) carry the same line just before
+# </body>, and tests/test_build.py checks that every page has it exactly once, with this token.
+# The "don't count me" switch (Douglas's own browsers; proposal 2026-11-15, built 2026-11-22): the counter's tag is written
+# INERT (type='text/plain': a browser neither fetches nor runs it) and one small script right after it, on the same line,
+# adds the real module script, copying the tag's own address and token attribute, unless localStorage holds
+# stampede_nocount=1. Opening any page with ?nocount=1 sets that flag in that browser; ?nocount=0 clears it; either way the
+# switch then takes ?nocount out of the address bar, so a copied address cannot flag whoever opens it. No cookie,
+# nothing sent anywhere, no change for any other visitor, and the address and the token still appear once per page. The
+# same text is on all five counted sites (Stamp Stories, ChicksThatFix, ChixThatFix, FreeAllOver); tests/test_build.py
+# holds it byte for byte and runs it in a fake browser (tests/nocount_switch_vm.js). Undo: revert the pull request.
 CF_BEACON_TOKEN = "e80dcff4fc884bdcb8b52739a867f06a"
-CF_BEACON = (f"<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' "
-             f"data-cf-beacon='{{\"token\": \"{CF_BEACON_TOKEN}\"}}'></script>\n") if CF_BEACON_TOKEN else ""
+CF_BEACON_SWITCH_JS = ("(function(){var off=0,k='stampede_nocount',v='';try{var q=new URLSearchParams(location.search);v=q.get('nocount');"
+                       "if(v!==null){q.delete('nocount');var r=q.toString();history.replaceState(null,'',location.pathname+(r?'?'+r:'')+locati"
+                       "on.hash)}}catch(e){}if(v==='1')off=1;try{var s=window.localStorage;if(v==='1')s.setItem(k,'1');"
+                       "if(v==='0')s.removeItem(k);if(s.getItem(k)==='1')off=1}catch(e){}if(off)return;"
+                       "var t=document.querySelector('script[data-cf-beacon]');if(!t)return;var n=document.createElement('script');"
+                       "n.type='module';n.src=t.getAttribute('src');n.setAttribute('data-cf-beacon',t.getAttribute('data-cf-beacon'));"
+                       "document.head.appendChild(n)})()")
+CF_BEACON_TAG = (f"<script type='text/plain' src='https://static.cloudflareinsights.com/beacon.min.js' "
+                 f"data-cf-beacon='{{\"token\": \"{CF_BEACON_TOKEN}\"}}'></script>") if CF_BEACON_TOKEN else ""
+CF_BEACON_SWITCH = f"<script>{CF_BEACON_SWITCH_JS}</script>" if CF_BEACON_TOKEN else ""
+CF_BEACON = (CF_BEACON_TAG + CF_BEACON_SWITCH + "\n") if CF_BEACON_TOKEN else ""
 
 
 def esc(s):
