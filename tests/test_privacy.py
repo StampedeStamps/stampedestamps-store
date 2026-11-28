@@ -37,9 +37,11 @@ class PrivacyPage(unittest.TestCase):
         self.assertIsNone(re.search(r"(?i)\b(price[sd]?|deal|bargain|value|bid|shipping)\b", self.text))
 
     def test_the_only_script_is_the_visitor_counter(self):
-        # rule 8: the Cloudflare Web Analytics beacon is the one script allowed, once, just before </body>
+        # rule 8: the Cloudflare Web Analytics beacon is the one script allowed, once, just before </body>. Since the
+        # "don't count me" switch (2026-11-22) that one line holds two script elements: the beacon's tag made inert and the
+        # switch that adds the real beacon unless the browser carries the flag. Nothing else may be a script.
         tag = build.CF_BEACON.strip()
-        self.assertEqual(re.findall(r"<script\b[^>]*>.*?</script>", self.t, flags=re.S), [tag])
+        self.assertEqual(re.findall(r"<script\b[^>]*>.*?</script>", self.t, flags=re.S), [build.CF_BEACON_TAG, build.CF_BEACON_SWITCH])
         self.assertIn(build.CF_BEACON_TOKEN, tag)
         self.assertTrue(self.t.rstrip().endswith(tag + "\n</body>\n</html>"))
 

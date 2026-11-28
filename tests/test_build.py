@@ -1,11 +1,21 @@
 """Checks for build.py (run: python -m unittest discover -s tests). Douglas 2026-10-11: no prices, one catalog."""
-import csv, datetime, hashlib, html, json, os, re, subprocess, sys, unittest
+import csv, datetime, hashlib, html, json, os, re, shutil, subprocess, sys, unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 import build  # noqa: E402  (the pure functions are tested directly with made-up listings)
 
 UTC = datetime.timezone.utc
+# The "don't count me" switch, byte for byte as on the four other counted sites (Stamp Stories, ChicksThatFix, ChixThatFix,
+# FreeAllOver). It is typed here AND in build.py on purpose: changing it takes two edits, so it cannot drift by accident.
+# Its source and the proof it works: R:\- CENTER for CLAUDE\PROJECTS\StampedeUSA - Website PLANS\VISIT_TRACKING\nocount_switch_2026-11-22\
+NOCOUNT_SWITCH_JS = ("(function(){var off=0,k='stampede_nocount',v='';try{var q=new URLSearchParams(location.search);v=q.get('nocount');"
+                     "if(v!==null){q.delete('nocount');var r=q.toString();history.replaceState(null,'',location.pathname+(r?'?'+r:'')+locati"
+                     "on.hash)}}catch(e){}if(v==='1')off=1;try{var s=window.localStorage;if(v==='1')s.setItem(k,'1');"
+                     "if(v==='0')s.removeItem(k);if(s.getItem(k)==='1')off=1}catch(e){}if(off)return;"
+                     "var t=document.querySelector('script[data-cf-beacon]');if(!t)return;var n=document.createElement('script');"
+                     "n.type='module';n.src=t.getAttribute('src');n.setAttribute('data-cf-beacon',t.getAttribute('data-cf-beacon'));"
+                     "document.head.appendChild(n)})()")
 
 
 def rows():
@@ -145,6 +155,50 @@ class BuildTests(unittest.TestCase):
             self.assertEqual(text.count("static.cloudflareinsights.com/beacon.min.js"), 1, os.path.basename(p))
             self.assertIn(tag, text, os.path.basename(p))
             self.assertLess(text.index(tag), text.index("</body>"), os.path.basename(p))
+
+    def test_every_page_counts_unless_the_browser_carries_the_flag(self):
+        # The "don't count me" switch (Douglas's own browsers; proposal 2026-11-15, built Sun 2026-11-22): the one counter on
+        # each page is Cloudflare's tag made inert (type='text/plain', so a browser does not load it) with, right after it on
+        # the same line, one small script that adds the real module script unless localStorage holds stampede_nocount=1 (set
+        # by opening any page with ?nocount=1, cleared by ?nocount=0). A mistake in these two scripts stops ALL counting on
+        # the site, so every page must carry exactly this text, and node must run it in a fake browser (next test).
+        self.assertEqual(build.CF_BEACON_SWITCH, "<script>" + NOCOUNT_SWITCH_JS + "</script>")
+        self.assertEqual(build.CF_BEACON_TAG, "<script type='text/plain' src='https://static.cloudflareinsights.com/beacon.min.js' "
+                         "data-cf-beacon='{\"token\": \"" + build.CF_BEACON_TOKEN + "\"}'></script>")
+        self.assertEqual(build.CF_BEACON, build.CF_BEACON_TAG + build.CF_BEACON_SWITCH + "\n")
+        top = [os.path.join(ROOT, f) for f in sorted(os.listdir(ROOT)) if f.endswith(".html")]
+        self.assertGreaterEqual(len(top), 8)    # index, shop, sale, about, feedback, 404, privacy, rhyme-book
+        for p in pages() + top:
+            text = open(p, encoding="utf-8").read()
+            name = os.path.basename(p)
+            self.assertEqual(text.count(build.CF_BEACON_TAG + build.CF_BEACON_SWITCH), 1, name)
+            self.assertEqual(text.count("static.cloudflareinsights.com"), 1, name)   # the address once: the switch repeats nothing
+            self.assertEqual(text.count(build.CF_BEACON_TOKEN), 1, name)             # the token once
+            self.assertEqual(text.count("stampede_nocount"), 1, name)
+            self.assertNotIn("<script type='module'", text, name)                    # nothing loads the counter before the switch looks
+            self.assertLess(text.index(build.CF_BEACON_SWITCH), text.index("</body>"), name)
+
+    def test_the_switch_works_in_a_fake_browser(self):
+        # tests/nocount_switch_vm.js runs a page's own switch text against a fake document, location, history and localStorage
+        # (node's vm module, no network): unflagged = one module script carrying the tag's own address and token attribute, address
+        # untouched; ?nocount=1 = flag set, nothing added, ?nocount taken out of the address bar; a stored flag = nothing added;
+        # ?nocount=0 = flag cleared, counted again; storage or history refused = the same decisions; no tag in the page = nothing
+        # added and no error. This test FAILS only when the harness reports a scenario that went wrong. Where node is missing, cannot
+        # run the harness or takes over a minute, it is SKIPPED: this suite is the gate of the nightly catalog refresh, which must not
+        # stop because of the machine's node (the live pages are checked separately by check_site_trackers.py).
+        node = shutil.which("node")
+        if not node:
+            self.skipTest("node is not installed here")
+        sample = [os.path.join(ROOT, "index.html"), os.path.join(ROOT, "404.html"), os.path.join(ROOT, "catalog", "index.html")] + pages()[1:3]
+        try:
+            r = subprocess.run([node, os.path.join(ROOT, "tests", "nocount_switch_vm.js")] + sample, capture_output=True, timeout=60)
+        except (subprocess.TimeoutExpired, OSError) as e:
+            self.skipTest("node could not run the harness: %r" % (e,))
+        out = (r.stdout + r.stderr).decode("utf-8", "replace")
+        if r.returncode != 0 and "FAIL " not in out and "no counter block" not in out:
+            self.skipTest("node could not run the harness (exit %d): %s" % (r.returncode, out[-300:]))
+        self.assertEqual(r.returncode, 0, out)
+        self.assertEqual(out.count("PASS "), len(sample), out)
 
     def test_item_main_photo_loads_at_once_with_its_size(self):
         # W10 (2026-10-17): the item page's own photo is the biggest thing on the page - no lazy load, real width/height
