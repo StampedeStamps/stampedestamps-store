@@ -87,6 +87,7 @@ main { display: block; max-width: 72rem; margin: 0 auto; padding: 1.5rem 1rem 3r
 .empty button { font: inherit; color: var(--link); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
 .stamps { list-style: none; padding: 0; margin: 1.2rem 0 0; display: grid; gap: 1.1rem; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); }
 .stamps li { display: flex; }
+.stamps > li { flex-direction: column; } /* a card's "N listings with this title" note goes under the card, never beside it (2026-11-28) */
 .stamps li[hidden] { display: none; }
 .stamps .card { flex: 1; display: flex; flex-direction: column; gap: .55rem; padding: 1.15rem 1.1rem 1rem; text-decoration: none; color: var(--ink); }
 .stamps .ph { height: 10rem; display: flex; align-items: center; justify-content: center; }
@@ -99,6 +100,7 @@ main { display: block; max-width: 72rem; margin: 0 auto; padding: 1.5rem 1rem 3r
 .stamps .c { font-size: .9rem; color: var(--soft); margin-top: auto; }
 .stamps .more { font-size: .9rem; color: var(--soft); }
 .stamps .more a { color: var(--soft); }
+.stamps > li > .more { padding: .5rem .15rem 0; line-height: 1.7; }
 .stamps a.card:hover .t { text-decoration: underline 1px; }
 .badge { align-self: flex-start; font-size: .78rem; letter-spacing: .04em; text-transform: uppercase; color: var(--head);
   border: 1.5px solid currentColor; padding: .05rem .45rem; border-radius: 2px; }
