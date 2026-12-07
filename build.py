@@ -312,6 +312,12 @@ def kinds_of(group):
     return [k for k, _, test in KINDS if any(test(r) for r in group)]
 
 
+# The share card for pages with no photo of their own: 1200 x 630, the size Facebook and others show in full
+# (brand set 2026-12-06; it replaced images/hero.jpg, 624 x 535, which link previews cropped).
+OG_IMAGE = "images/og-image.jpg"
+OG_SIZE = '\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">'
+
+
 def head(title, desc, canonical, image):
     return f"""<!DOCTYPE html>
 <html lang="en">
@@ -326,7 +332,7 @@ def head(title, desc, canonical, image):
 <meta property="og:title" content="{esc(title)}">
 <meta property="og:description" content="{esc(desc)}">
 <meta property="og:url" content="{esc(canonical)}">
-<meta property="og:image" content="{esc(SITE + '/' + image)}">
+<meta property="og:image" content="{esc(SITE + '/' + image)}">{OG_SIZE if image == OG_IMAGE else ""}
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#4B006E">
 <link rel="icon" href="/images/icon-32.png" type="image/png" sizes="32x32">
@@ -534,7 +540,7 @@ def build_index(rows, imgs, meta, numbers=0):
     n = len(rows)
     out = head(f"The catalog: {n} listings | StampedeUSA",
                f"Browse all {n} StampedeUSA listings: U.S. sheets, panes, singles, covers, revenues and worldwide stamps. "
-               "Every one opens on eBay.", f"{SITE}/catalog/", "images/hero.jpg").replace("<body>\n", '<body class="own-search">\n', 1)
+               "Every one opens on eBay.", f"{SITE}/catalog/", OG_IMAGE).replace("<body>\n", '<body class="own-search">\n', 1)
     out += f"""  <section class="hero">
     <h1>The whole shelf, one page.</h1>
     <p class="lede">All {n} StampedeUSA listings in one place. Search by Scott number, year, country or subject, or narrow it by
@@ -563,7 +569,7 @@ def build_item(r, rows_by_cat, imgs, issues=({}, {})):
     same = rows_by_cat[r["category"]]
     i = same.index(r)
     rel = [x for x in same[i + 1:] + same[:i] if x["title"] != title][:RELATED]
-    image = imgs.get(item, "images/hero.jpg")
+    image = imgs.get(item, OG_IMAGE)
     desc = f"{title}. {r['category']}, {fmt}. See it on eBay from StampedeUSA."
     out = head(f"{title} | StampedeUSA", desc, f"{SITE}/catalog/item/{item}.html", image)
     out += f"""  <p class="crumbs"><a href="/catalog/">Catalog</a> &rsaquo; <a href="/catalog/?cat={esc(slug(r['category']))}">{esc(r['category'])}</a></p>
@@ -983,7 +989,7 @@ def build_issue(key, keys, facts, shelf, imgs, meta):
     out = head(f"Scott #{n}: {f['issue']}, {f['issued']} | StampedeUSA",
                f"Scott #{n}, {f['issue']}: issued {f['issued']}, face value {f['face']}. Checked facts, and our eBay "
                "listings of this issue when it is on the shelf.",
-               SITE + issue_url(key), imgs[shot["item"]] if shot else "images/hero.jpg")
+               SITE + issue_url(key), imgs[shot["item"]] if shot else OG_IMAGE)
     out += (f'  <p class="crumbs"><a href="/catalog/">Catalog</a> &rsaquo; '
             f'<a href="/catalog/{ISSUE_DIR}/">Scott numbers</a></p>\n')
     h1 = f'      <h1>Scott #{esc(n)} <span>{esc(f["issue"])}</span></h1>\n'
@@ -1060,7 +1066,7 @@ def build_issue_index(keys, facts, shelf, meta):
     out = head(f"Stamps by Scott number: {n} checked issues | StampedeUSA",
                f"Find a stamp by Scott number: {n} issues with facts checked against the Scott catalog or USPS, and "
                "StampedeUSA's listings of each. Every listing opens on eBay.",
-               f"{SITE}/catalog/{ISSUE_DIR}/", "images/hero.jpg")
+               f"{SITE}/catalog/{ISSUE_DIR}/", OG_IMAGE)
     groups = {}                                  # {section anchor: its numbers}; an anchor never depends on its position
     for k in keys:
         prefix, number, _ = scott_parts(k)

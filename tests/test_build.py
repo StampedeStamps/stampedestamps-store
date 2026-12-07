@@ -321,7 +321,8 @@ class BuildTests(unittest.TestCase):
 
     def test_card_copies_fit_the_box_and_the_budget(self):
         # C2 (2026-10-24): every small copy fits THUMB_BOX (480 x 320) and is 60 KB or less, and the photo step reads the
-        # box from this exact line; the Home logo (hero.jpg) stays 624 x 535 and is re-saved at q75 (159 KB -> 90 KB)
+        # box from this exact line; the Home logo (hero.jpg) is 1248 x 1070, twice its 624 x 535 frame (brand set 2026-12-06,
+        # replacing the soft 624 x 535 file), within 180 KB
         self.assertRegex(read("build.py"), r'(?m)^THUMB_BOX = \(480, 320\)\r?$')
         d = os.path.join(ROOT, *build.THUMB_DIR.split("/"))
         names = [f for f in os.listdir(d) if f.endswith(".jpg")]
@@ -334,9 +335,9 @@ class BuildTests(unittest.TestCase):
                 self.assertLessEqual(w, build.THUMB_BOX[0], f)
                 self.assertLessEqual(h, build.THUMB_BOX[1], f)
         hero = os.path.join(ROOT, "images", "hero.jpg")
-        self.assertLessEqual(os.path.getsize(hero), 95 * 1024)
+        self.assertLessEqual(os.path.getsize(hero), 180 * 1024)
         if hasattr(build, "image_size"):
-            self.assertEqual(build.image_size(hero), (624, 535))
+            self.assertEqual(build.image_size(hero), (1248, 1070))
 
     def test_full_photos_fit_the_box_and_the_budget(self):
         # C2b (2026-10-24): every full photo (the item page's main photo; Stamp Stories shares it) fits PHOTO_BOX
@@ -846,6 +847,22 @@ class BuildTests(unittest.TestCase):
             self.assertEqual(re.search(r'<meta property="og:description" content="([^"]*)">', h).group(1), desc, name)
             if name == "feedback.html":   # hard rule 12: no undated trust number in the search snippet
                 self.assertNotIn("%", desc)
+
+    def test_share_card_and_sharp_hero(self):
+        # Brand set 2026-12-06: link previews use images/og-image.jpg at 1200 x 630 (Facebook's full card size), with its
+        # size declared; Home's hero is one sharp file (its size is pinned in the C2 test above), with no second copy.
+        og = os.path.join(ROOT, "images", "og-image.jpg")
+        self.assertLessEqual(os.path.getsize(og), 200 * 1024)
+        self.assertEqual(build.image_size(og), (1200, 630))
+        self.assertFalse(os.path.exists(os.path.join(ROOT, "images", "hero@2x.jpg")))
+        self.assertIn('<img src="images/hero.jpg" alt="The StampedeUSA mark: a galloping horse', read("index.html"))
+        for name in build.PAGES:
+            h = read(name)[:read(name).index("</head>")]
+            self.assertIn('<meta property="og:image" content="https://www.stampedestamps.store/images/og-image.jpg">', h, name)
+            self.assertIn('<meta property="og:image:width" content="1200">', h, name)
+            self.assertIn('<meta property="og:image:height" content="630">', h, name)
+        cat = read("catalog/index.html")
+        self.assertIn('/images/og-image.jpg">\n<meta property="og:image:width" content="1200">', cat)
 
     def test_every_page_uses_the_small_site_icon(self):
         # W14 (2026-10-18): the browser-tab icon was images/hero.jpg (the 156 KB logo photo) on every page; now a 32 x 32
