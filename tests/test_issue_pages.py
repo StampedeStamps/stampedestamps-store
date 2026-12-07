@@ -223,7 +223,7 @@ class IssuePageRuleTests(unittest.TestCase):
         self.assertIn("No listing is filed under this issue today.", section(page, "On the shelf"))
         # the page leads with what it knows: the facts come before the words about the shelf
         self.assertLess(page.index("About this issue</h2>"), page.index("No listing is filed"))
-        self.assertIn('<meta property="og:image" content="https://www.stampedestamps.store/images/hero.jpg">', page)
+        self.assertIn('<meta property="og:image" content="https://www.stampedestamps.store/images/og-image.jpg">', page)
         self.assertNotIn("ebay.com/itm/", page)
         self.assertNotIn("/catalog/item/", page)
         self.assertIsNone(section(page, "On the shelf now"))
