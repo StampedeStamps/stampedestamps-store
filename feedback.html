@@ -92,6 +92,12 @@
   .edged { filter: drop-shadow(0 0 1px var(--edge)); }
 
   /* ---------- Hero ---------- */
+  /* ---------- Shop pictures (2026-12-21): images/shop/, three widths each, no captions (Douglas) ---------- */
+  .shot { --r: 7px; padding: 1.1rem; }
+  .shot img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border: 2px solid var(--purple); }
+  @media (prefers-color-scheme: dark) { .shot img { border-color: var(--lilac); } }
+  .hero-row { display: grid; gap: 1.5rem 2rem; align-items: center; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 44rem) { .hero-row { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); } }
   .hero h1 { font-size: clamp(2.6rem, 9vw, 4.4rem); max-width: 20ch; }
   .hero .lede { font-size: 1.15rem; max-width: 50ch; margin: .8rem 0 1.1rem; }
   .asof { color: var(--soft); font-size: .95rem; margin: .4rem 0 0; max-width: 50ch; }
@@ -196,9 +202,14 @@
 
   <!-- ===================== HERO + RATING COUNTS (update from the eBay Feedback tab now and then) ===================== -->
   <section class="hero">
+    <div class="hero-row">
+    <div>
     <h1>Our buyers keep it 100% positive.</h1>
     <p class="lede">Every feedback rating our eBay buyers left in the last 12 months was positive: not one neutral, not one negative. Here is how they rated us, straight from eBay.</p>
     <a class="btn" href="https://www.ebay.com/fdbk/feedback_profile/stampede_usa" target="stampede_ebay">Read every review on eBay</a>
+    </div>
+    <div class="shot perf edged"><img src="images/shop/packing-bench-768.webp" srcset="images/shop/packing-bench-480.webp 480w, images/shop/packing-bench-768.webp 768w, images/shop/packing-bench-1280.webp 1280w" sizes="(min-width: 72rem) 32rem, (min-width: 44rem) 44vw, calc(100vw - 4.4rem)" width="1280" height="720" alt="A packing bench with padded envelopes, tape, a postal scale and flat mailers"></div>
+    </div>
 
     <ul class="pane" aria-label="Feedback ratings, last 12 months">
       <li><div class="tile perf"><b>145</b><span>Positive</span></div></li>

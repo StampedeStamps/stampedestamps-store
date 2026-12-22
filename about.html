@@ -97,6 +97,16 @@
   .verse { font-style: italic; color: var(--soft); margin: 0; max-width: 50ch; }
   .asof { color: var(--soft); font-size: .9rem; margin: .7rem 0 0; } /* source and date for the shop facts (W5) */
 
+  /* ---------- Shop pictures (2026-12-21): images/shop/, three widths each, no captions (Douglas) ---------- */
+  .shot { --r: 7px; padding: 1.1rem; }
+  .shot img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border: 2px solid var(--purple); }
+  @media (prefers-color-scheme: dark) { .shot img { border-color: var(--lilac); } }
+  .hero-row { display: grid; gap: 1.5rem 2rem; align-items: center; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 44rem) { .hero-row { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); } }
+  .pair { display: grid; gap: 1.1rem; margin: 1.6rem 0 0; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 44rem) { .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .stamps .card img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; margin: 0 0 .9rem; }
+
   /* ---------- The "certificate": shop facts as a framed stamp ---------- */
   .cert { --r: 7px; padding: 1.4rem; margin: 2rem 0 0; }
   .cert .frame { border: 2px solid var(--purple); padding: 1.2rem 1rem; display: grid; gap: 1rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -197,11 +207,16 @@
 
   <!-- ===================== HERO ===================== -->
   <section class="hero">
+    <div class="hero-row">
+    <div>
     <h1>A small shop with a big love of stamps.</h1>
     <p class="lede">StampedeUSA is a U.S. stamp shop on eBay. We list sheets and panes, singles, plate blocks, covers and postal history, revenues and a few travelers from abroad, with low starting bids and honest descriptions.</p>
     <p class="verse">Combine wins, shipping drops too,<br>follow us &mdash; fresh finds for you.<br>From U.S. classics to worldwide flair,<br>low starting bids &mdash; come see what's there!</p>
     <!-- One "start shopping" action in the first screen (A1, 2026-10-24): the same button Home and Shop use -->
     <a class="btn" href="catalog/">Browse the full catalog</a>
+    </div>
+    <div class="shot perf edged"><img src="images/shop/interior-768.webp" srcset="images/shop/interior-480.webp 480w, images/shop/interior-768.webp 768w, images/shop/interior-1280.webp 1280w" sizes="(min-width: 72rem) 32rem, (min-width: 44rem) 44vw, calc(100vw - 4.4rem)" width="1280" height="720" alt="Inside a stamp shop: tall shelves of albums, glass display cases and a purple rug"></div>
+    </div>
 
     <!-- Facts from the eBay store's own About tab and header -->
     <div class="cert perf edged">
@@ -222,6 +237,10 @@
       <p>A stamp is a tiny piece of history you can hold: a president, a moon landing, a flower, a cartoon duck. We love finding those pieces, figuring out exactly what they are, and sending them on to collectors who will enjoy them as much as we do.</p>
       <p>That is why our sister site, <a href="https://stampedestamps.github.io/stampede-stories/index.html">Stamp Stories</a>, gives every listing its own page and a short story, so you can browse the shelf the way you would flip through an album.</p>
     </div>
+    <div class="pair">
+      <div class="shot perf edged"><img src="images/shop/covers-wall-768.webp" srcset="images/shop/covers-wall-480.webp 480w, images/shop/covers-wall-768.webp 768w, images/shop/covers-wall-1280.webp 1280w" sizes="(min-width: 72rem) 33rem, (min-width: 44rem) 46vw, calc(100vw - 4.4rem)" width="1280" height="720" alt="A wall of old envelopes in black and gold frames under brass lamps" loading="lazy"></div>
+      <div class="shot perf edged"><img src="images/shop/reading-corner-768.webp" srcset="images/shop/reading-corner-480.webp 480w, images/shop/reading-corner-768.webp 768w, images/shop/reading-corner-1280.webp 1280w" sizes="(min-width: 72rem) 33rem, (min-width: 44rem) 46vw, calc(100vw - 4.4rem)" width="1280" height="720" alt="A leather armchair by a window, beside a table with an open stamp album" loading="lazy"></div>
+    </div>
   </section>
 
   <!-- ===================== WHAT WE PROMISE ===================== -->
@@ -229,18 +248,22 @@
     <h2>What we promise</h2>
     <ul class="stamps">
       <li class="edged"><div class="card perf">
+        <img src="images/shop/albums-768.webp" srcset="images/shop/albums-480.webp 480w, images/shop/albums-768.webp 768w, images/shop/albums-1280.webp 1280w" sizes="(min-width: 72rem) 15rem, (min-width: 44rem) 40vw, calc(100vw - 4.4rem)" width="1280" height="720" alt="Shelves of leather-bound albums with a rolling ladder" loading="lazy">
         <h3>Exactly as shown</h3>
         <p>Offered exactly as shown in the photos. The exact item pictured is what you'll receive, accurately described with no guesswork.</p>
       </div></li>
       <li class="edged"><div class="card perf">
+        <img src="images/shop/desk-768.webp" srcset="images/shop/desk-480.webp 480w, images/shop/desk-768.webp 768w, images/shop/desk-1280.webp 1280w" sizes="(min-width: 72rem) 15rem, (min-width: 44rem) 40vw, calc(100vw - 4.4rem)" width="1280" height="720" alt="A stamp desk with tongs, a perforation gauge, a loupe and three stamps under a lamp" loading="lazy">
         <h3>Looked up, not guessed</h3>
         <p>We identify each stamp from its Scott catalog number, checked against the catalog rather than from memory.</p>
       </div></li>
       <li class="edged"><div class="card perf">
+        <img src="images/shop/packing-bench-768.webp" srcset="images/shop/packing-bench-480.webp 480w, images/shop/packing-bench-768.webp 768w, images/shop/packing-bench-1280.webp 1280w" sizes="(min-width: 72rem) 15rem, (min-width: 44rem) 40vw, calc(100vw - 4.4rem)" width="1280" height="720" alt="A packing bench with padded envelopes, tape, a postal scale and flat mailers" loading="lazy">
         <h3>Combine and save</h3>
         <p>Win or buy more than one? Your shipping drops too, on every multi-item order.</p>
       </div></li>
       <li class="edged"><div class="card perf">
+        <img src="images/shop/counter-768.webp" srcset="images/shop/counter-480.webp 480w, images/shop/counter-768.webp 768w, images/shop/counter-1280.webp 1280w" sizes="(min-width: 72rem) 15rem, (min-width: 44rem) 40vw, calc(100vw - 4.4rem)" width="1280" height="720" alt="Blocks of stamps under a glass counter, with a brass cash register and a magnifying glass" loading="lazy">
         <h3>Safe checkout</h3>
         <p>Every purchase happens on eBay, with eBay's buyer protection behind it.</p>
       </div></li>

@@ -96,6 +96,13 @@
   /* ---------- Hero + store search ---------- */
   .hero h1 { font-size: clamp(2.6rem, 9vw, 4.4rem); }
   .hero .lede { font-size: 1.15rem; max-width: 50ch; margin: .6rem 0 1.25rem; }
+
+  /* ---------- Shop pictures (2026-12-21): images/shop/, three widths each, no captions (Douglas) ---------- */
+  .shot { --r: 7px; padding: 1.1rem; }
+  .shot img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border: 2px solid var(--purple); }
+  @media (prefers-color-scheme: dark) { .shot img { border-color: var(--lilac); } }
+  .hero-row { display: grid; gap: 1.5rem 2rem; align-items: center; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 44rem) { .hero-row { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); } }
   .find { margin: 1.4rem 0 .5rem; max-width: 44rem; }
   .find label { display: block; font-family: var(--gothic); font-size: 1.6rem; color: var(--head); }
   .find .bar { display: flex; gap: .5rem; margin: .35rem 0; }
@@ -209,6 +216,8 @@
 
   <!-- ===================== HERO + SEARCH ===================== -->
   <section class="hero">
+    <div class="hero-row">
+    <div>
     <h1>The whole shelf, one click away.</h1>
     <p class="lede">Search the store, pick a department, or sort by what is newest or ending soonest. Every stamp opens on eBay, where the price, bids and photos are always current.</p>
 
@@ -238,6 +247,9 @@
       <li class="edged"><a class="perf" href="catalog/?q=hologram">Holograms</a></li>
     </ul>
     <a class="btn alt" href="catalog/">Browse the full catalog</a>
+    </div>
+    <div class="shot perf edged"><img src="images/shop/albums-768.webp" srcset="images/shop/albums-480.webp 480w, images/shop/albums-768.webp 768w, images/shop/albums-1280.webp 1280w" sizes="(min-width: 72rem) 32rem, (min-width: 44rem) 44vw, calc(100vw - 4.4rem)" width="1280" height="720" alt="Shelves of leather-bound albums with a rolling ladder"></div>
+    </div>
   </section>
 
   <!-- ===================== STORE DEPARTMENTS (the eBay store's own categories) ===================== -->
