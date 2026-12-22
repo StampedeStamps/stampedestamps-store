@@ -99,11 +99,10 @@
   .hero h1 { font-size: clamp(2.6rem, 9vw, 4.4rem); }
   .hero .lede { font-size: 1.15rem; max-width: 40rem; margin: .6rem 0 1.25rem; }
   .verse { font-style: italic; color: var(--soft); margin: 0 0 1.25rem; }
-  .hero-photo { --r: 7px; padding: 1.1rem; }
-  .hero-photo .frame { border: 2px solid var(--purple); aspect-ratio: 624 / 535; } /* matches images/hero.jpg, the StampedeUSA logo */
-  /* Until images/hero.jpg is uploaded, hide the empty hero frame instead of showing its placeholder */
-  .hero-photo:has(.slot.missing) { display: none; }
-  .hero-row:has(.slot.missing) { grid-template-columns: minmax(0, 1fr); }
+  /* ---------- Shop pictures (2026-12-21): images/shop/, three widths each, no captions (Douglas) ---------- */
+  .shot { --r: 7px; padding: 1.1rem; }
+  .shot img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border: 2px solid var(--purple); }
+  @media (prefers-color-scheme: dark) { .shot img { border-color: var(--lilac); } }
 
   /* ---------- Photo slots: a dashed box shows until the photo is uploaded ---------- */
   .slot { position: relative; overflow: hidden; }
@@ -174,7 +173,7 @@
   .ways { display: grid; gap: 1.1rem; margin: 1.1rem 0 0; }
   .way { --r: 6px; padding: 1.6rem 1.5rem; }
   .way .frame { border: 2px solid var(--purple); padding: 1.1rem 1.1rem .4rem; height: 100%; }
-  @media (prefers-color-scheme: dark) { .way .frame, .hero-photo .frame { border-color: var(--lilac); } }
+  @media (prefers-color-scheme: dark) { .way .frame { border-color: var(--lilac); } }
   .way h3 { font-size: 1.9rem; }
   .way p { margin: .4rem 0 0; }
   .btn { display: block; text-align: center; background: var(--purple); color: #fff; font-family: var(--gothic);
@@ -207,8 +206,7 @@
   .tags { flex-basis: 100%; font-size: .9rem; opacity: .85; }
 
   @media (min-width: 44rem) {
-    .hero-row { grid-template-columns: 1.7fr 1fr; }
-    .hero-photo { max-width: 22rem; justify-self: end; width: 100%; }
+    .hero-row { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 2rem; }
     .pane { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 16px 48px 16px 16px; }
     .photo-pane { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .pane .inscription { width: 48px; }
@@ -260,7 +258,7 @@
 
 <main id="main">
 
-  <!-- ===================== HERO: headline, catalog search, logo stamp ===================== -->
+  <!-- ===================== HERO: headline, catalog search, the shopfront ===================== -->
   <section class="hero">
     <div class="hero-row">
       <div>
@@ -275,11 +273,7 @@
         </form>
         <p class="verse">Combine wins, shipping drops too,<br>follow us &mdash; fresh finds for you!</p>
       </div>
-      <div class="hero-photo perf edged">
-        <div class="frame slot" data-file="images/hero.jpg">
-          <img src="images/hero.jpg" alt="The StampedeUSA mark: a galloping horse leaping out of a postage stamp, among real stamps from our stock" onerror="this.parentElement.classList.add('missing')">
-        </div>
-      </div>
+      <div class="shot perf edged"><img src="images/shop/storefront-768.webp" srcset="images/shop/storefront-480.webp 480w, images/shop/storefront-768.webp 768w, images/shop/storefront-1280.webp 1280w" sizes="(min-width: 72rem) 32rem, (min-width: 44rem) 44vw, calc(100vw - 4.4rem)" width="1280" height="720" alt="A brick shopfront with a purple awning, framed stamps in the window and a hanging StampedeUSA sign"></div>
     </div>
 
     <p class="facts"><span><b>145</b>positive</span><span><b>0</b>neutral</span><span><b>0</b>negative</span><span><b>Combined</b>shipping on multiple wins</span></p>

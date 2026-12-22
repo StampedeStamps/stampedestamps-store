@@ -321,7 +321,7 @@ class BuildTests(unittest.TestCase):
 
     def test_card_copies_fit_the_box_and_the_budget(self):
         # C2 (2026-10-24): every small copy fits THUMB_BOX (480 x 320) and is 60 KB or less, and the photo step reads the
-        # box from this exact line; the Home logo (hero.jpg) is 1248 x 1070, twice its 624 x 535 frame (brand set 2026-12-06,
+        # box from this exact line; the logo (hero.jpg, on the 404 page) is 1248 x 1070, twice its 624 x 535 frame (brand set 2026-12-06,
         # replacing the soft 624 x 535 file), within 180 KB
         self.assertRegex(read("build.py"), r'(?m)^THUMB_BOX = \(480, 320\)\r?$')
         d = os.path.join(ROOT, *build.THUMB_DIR.split("/"))
@@ -848,6 +848,34 @@ class BuildTests(unittest.TestCase):
             if name == "feedback.html":   # hard rule 12: no undated trust number in the search snippet
                 self.assertNotIn("%", desc)
 
+    def test_shop_pictures(self):
+        # Douglas 2026-12-21: eight shop pictures, no captions, never on a page that shows an item for sale as if it were
+        # stock. Every picture is offered at 480, 768 and 1280 px, says what it shows, and keeps its box while it loads.
+        d = os.path.join(ROOT, "images", "shop")
+        cap = {480: 40 * 1024, 768: 80 * 1024, 1280: 210 * 1024}
+        used, want = set(), {"index.html": 1, "about.html": 7, "shop.html": 1, "feedback.html": 1}
+        for page in build.PAGES:
+            h = read(page)
+            tags = re.findall(r'<img src="images/shop/[^>]*>', h)
+            self.assertEqual(len(tags), want.get(page, 0), page)
+            self.assertEqual(h.count("<figcaption"), 0, page)
+            for tag in tags:
+                name = re.match(r'<img src="images/shop/([a-z-]+)-768\.webp"', tag).group(1)
+                used.add(name)
+                self.assertEqual(re.search(r'srcset="([^"]*)"', tag).group(1),
+                                 ", ".join(f"images/shop/{name}-{w}.webp {w}w" for w in cap))
+                self.assertRegex(tag, r' sizes="[^"]+" width="1280" height="720" alt="[^"]{20,}"')
+        self.assertEqual(sorted(os.listdir(d)), sorted(f"{n}-{w}.webp" for n in used for w in cap))
+        for f in os.listdir(d):
+            p, w = os.path.join(d, f), int(f[:-5].rsplit("-", 1)[1])
+            with open(p, "rb") as fh:
+                head = fh.read(30)
+            self.assertEqual((head[:4], head[8:16]), (b"RIFF", b"WEBPVP8 "), f)
+            self.assertEqual((int.from_bytes(head[26:28], "little") & 0x3FFF, int.from_bytes(head[28:30], "little") & 0x3FFF),
+                             (w, w * 9 // 16), f)
+            self.assertLessEqual(os.path.getsize(p), cap[w], f)
+        self.assertEqual(len(used), 8)
+
     def test_share_card_and_sharp_hero(self):
         # Brand set 2026-12-06: link previews use images/og-image.jpg at 1200 x 630 (Facebook's full card size), with its
         # size declared; Home's hero is one sharp file (its size is pinned in the C2 test above), with no second copy.
@@ -855,7 +883,12 @@ class BuildTests(unittest.TestCase):
         self.assertLessEqual(os.path.getsize(og), 200 * 1024)
         self.assertEqual(build.image_size(og), (1200, 630))
         self.assertFalse(os.path.exists(os.path.join(ROOT, "images", "hero@2x.jpg")))
-        self.assertIn('<img src="images/hero.jpg" alt="The StampedeUSA mark: a galloping horse', read("index.html"))
+        # Douglas 2026-12-21: the shopfront leads Home; the horse stays the icon, the share card and the 404 page's logo
+        home = read("index.html")
+        hero = home[home.index('<section class="hero">'):home.index("</section>", home.index('<section class="hero">'))]
+        self.assertIn('images/shop/storefront-768.webp', hero)
+        self.assertNotIn("hero.jpg", home)
+        self.assertIn("/images/hero.jpg", read("404.html"))
         for name in build.PAGES:
             h = read(name)[:read(name).index("</head>")]
             self.assertIn('<meta property="og:image" content="https://www.stampedestamps.store/images/og-image.jpg">', h, name)
