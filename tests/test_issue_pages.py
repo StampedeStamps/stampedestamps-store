@@ -533,6 +533,8 @@ class IssuePagesBuiltTests(unittest.TestCase):
     def test_every_class_an_issue_page_uses_has_a_rule_in_the_catalog_stylesheet(self):
         with open(os.path.join(ROOT, "assets", "catalog.css"), encoding="utf-8") as f:
             css = f.read()
+        with open(os.path.join(ROOT, "assets", "modern.css"), encoding="utf-8") as f:   # the 2026-12-22 look, linked after it
+            css += f.read()
         used = set()
         for t in list(self.page.values()) + [self.index]:
             for names in re.findall(r'class="([^"]+)"', t):

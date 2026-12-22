@@ -35,7 +35,7 @@ STORE = "https://www.ebay.com/str/stampedeusa"
 PAGES = ["index.html", "shop.html", "sale.html", "about.html", "feedback.html"]
 # Hand-written pages the sitemap lists besides PAGES (the build does not rewrite them). Claude 2026-11-15: the Rhyme Book
 # page went live that evening and was in no sitemap.
-SITEMAP_EXTRA = ["rhyme-book.html"]
+SITEMAP_EXTRA = ["rhyme-book.html", "research.html"]
 # Relisted stamps keep their address working (Claude 2026-11-15, after the Search Console page-indexing report). eBay gives
 # a relisted stamp a NEW item number, so the old catalog address went 404 while Google still listed it: on 11-15, 114 of
 # the 223 item pages Google had indexed were ended listings, and 87 of those were the same title live again under one
@@ -361,7 +361,10 @@ OG_IMAGE = "images/og-image.jpg"
 OG_SIZE = '\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">'
 
 
-def head(title, desc, canonical, image):
+def head(title, desc, canonical, image, current="Catalog"):
+    """The top of every generated page. `current` is the menu entry this page is (Catalog for the catalog, item and
+    issue pages; Research for the research page)."""
+    here = lambda name: ' aria-current="page"' if name == current else ""
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -382,6 +385,7 @@ def head(title, desc, canonical, image):
 <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
 <link rel="preload" href="/fonts/league-gothic-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/catalog.css">
+<link rel="stylesheet" href="/assets/modern.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to the stamps</a>
@@ -392,17 +396,19 @@ def head(title, desc, canonical, image):
       <ul>
         <li><a href="/index.html">Home</a></li>
         <li><a href="/shop.html">Shop</a></li>
-        <li><a href="/catalog/" aria-current="page">Catalog</a></li>
+        <li><a href="/catalog/"{here('Catalog')}>Catalog</a></li>
+        <li><a href="/research.html"{here('Research')}>Research</a></li>
         <li><a href="/sale.html">Sale</a></li>
         <li><a href="/about.html">About</a></li>
         <li><a href="/feedback.html">Feedback</a></li>
         <li><a href="/rhyme-book.html">Free Rhyme Book</a></li>
       </ul>
     </nav>
-    <form class="hfind" action="/catalog/" method="get" role="search" aria-label="Site search">
-      <input id="hq" name="q" type="search" placeholder="Search the catalog" aria-label="Search the catalog" autocomplete="off">
+    <form class="hfind" action="/research.html" method="get" role="search" aria-label="Site search">
+      <input id="hq" name="q" type="search" placeholder="Search stamps and stories" aria-label="Search stamps and stories" autocomplete="off">
       <button type="submit">Search</button>
     </form>
+    <a class="ebay-cta" href="{STORE}" target="stampede_ebay">Shop on eBay</a>
   </div>
 </header>
 <main id="main">
@@ -1140,6 +1146,256 @@ def build_issue_index(keys, facts, shelf, meta):
     return out
 
 
+# ---- Home's shelf line (Claude 2026-12-22): today's count of live listings, auctions and Buy It Now, each a link ----
+SHELF_START, SHELF_END = "<!-- STORE-SHELF:START", "<!-- STORE-SHELF:END -->"
+
+
+def shelf_line(rows, meta):
+    """The pills under Home's banner: how many listings are live, by buying format, counted from the day's feed (so the
+    numbers are exactly what the catalog's filters show), then the eBay store itself. No price, no claim beyond the count."""
+    n = len(rows)
+    auctions = sum(1 for r in rows if r["format"] == "AUCTION")
+    fixed = sum(1 for r in rows if r["format"] == "FIXED_PRICE")
+    items = [f'<li><a href="catalog/"><b>{n}</b> listings live</a></li>']
+    if auctions:
+        items.append(f'<li><a href="catalog/?fmt=Auction"><b>{auctions}</b> auction{"s" if auctions != 1 else ""}</a></li>')
+    if fixed:
+        items.append(f'<li><a href="catalog/?fmt=Buy%20It%20Now"><b>{fixed}</b> Buy It Now</a></li>')
+    items.append(f'<li><a href="{STORE}" target="stampede_ebay">All of it on eBay, as of {esc(meta.get("as_of", ""))}</a></li>')
+    return items
+
+
+# ---- Research (Claude 2026-12-22; Douglas: "support research on stamps upon keyword search") ----
+# One page, /research.html, that answers a keyword with everything the site knows: the checked issue facts
+# (data/issue_facts.csv), the per-listing fact lists (data/about.csv), the stories (data/stories.csv) and the live
+# listings. The build writes the page and assets/research.json; the page's script searches that file in the browser.
+# Nothing new is claimed: every fact, story and title here already stands on an item page or an issue page under the
+# same rules (checked facts only, no price, no condition grade).
+RESEARCH_PAGE, RESEARCH_DATA = "research.html", os.path.join("assets", "research.json")
+RESEARCH_TRIES = ["Lindbergh", "C10", "Columbian", "airmail", "1869", "revenue", "first flight", "Washington"]
+RESEARCH_FACTS = ("purpose", "issued", "first_day", "face", "color", "design", "designer", "printing", "perf", "format")
+
+
+def research_data(rows, imgs, meta, issues, stories, about, keys, shelf):
+    """What the research page searches, as plain data. issues: one per issue page. items: one per listing title (the
+    newest listing of that title), with its fact rows from about.csv. stories: one per different story text."""
+    facts = issues[0]
+    labels = dict(ISSUE_FIELDS)
+    out_issues = []
+    for k in keys:
+        f = facts[k]
+        out_issues.append({"k": scott_text(k), "n": f.get("issue", ""), "u": issue_url(k), "l": len(shelf.get(k, [])),
+                           "f": [[labels[x], f[x]] for x in RESEARCH_FACTS if f.get(x)]})
+    by_title = {}
+    for r in sorted(rows, key=lambda r: r["item"], reverse=True):
+        by_title.setdefault(r["title"], []).append(r)
+    out_items, out_stories, seen = [], [], set()
+    for title, group in by_title.items():
+        r = group[0]
+        a = about.get(title)
+        extra = [[k, v] for k, v in (json.loads(a["rows"]) if a else [])]
+        it = {"i": r["item"], "t": title, "c": FRIENDLY.get(r["category"], r["category"]),
+              "f": FORMAT.get(r["format"], r["format"]), "n": len(group), "x": extra}
+        scotts = issues[1].get(title) or []
+        if scotts and all(s in facts and scott_parts(s) for s in scotts):   # issue_box's rule: never described in part
+            it["s"] = [scott_text(s) for s in dict.fromkeys(scotts)]       # a search for the issue's facts finds its listings
+        if r["item"] in imgs:
+            it["p"] = "/" + card_img(r["item"], imgs)
+        out_items.append(it)
+        s = stories.get(title)
+        if s and s["story"] not in seen:
+            seen.add(s["story"])
+            out_stories.append({"h": s["headline"], "s": s["story"], "i": r["item"], "t": title})
+    return {"as_of": meta.get("as_of", ""), "issues": out_issues, "items": out_items, "stories": out_stories}
+
+
+RESEARCH_SCRIPT = r"""<script>
+(function () {
+  var q = document.getElementById('q'), box = document.getElementById('results'), sum = document.getElementById('rsum');
+  var start = document.getElementById('rstart'), data = null, timer = 0;
+  function norm(s) {
+    return (' ' + String(s).toLowerCase().replace(/&/g, ' and ').replace(/air[\s-]*(mail|post)/g, 'airmail')
+      .replace(/[^a-z0-9]+/g, ' ') + ' ');
+  }
+  function words(s) {
+    return norm(s.replace(/scott\s*#?\s*/ig, ' ').replace(/#/g, ' ')).trim().split(' ').filter(Boolean);
+  }
+  // a word with a digit must match a whole word (10 never finds 1025); a plain word may start a longer one (flight, flights)
+  function hit(hay, w) { return hay.indexOf(' ' + w + (/\d/.test(w) ? ' ' : '')) !== -1; }
+  function score(rec, ws) {
+    var s = 0;
+    for (var i = 0; i < ws.length; i++) {
+      if (hit(rec.a, ws[i])) s += 3; else if (hit(rec.b, ws[i])) s += 1; else return 0;
+    }
+    return s;
+  }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function marked(text, ws) {
+    var span = document.createElement('span');
+    if (!ws.length) { span.textContent = text; return span; }
+    var parts = ws.map(function (w) { return w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).sort(function (a, b) { return b.length - a.length; });
+    var re = new RegExp('(^|[^A-Za-z0-9])(' + parts.join('|') + ')', 'ig'), last = 0, m;
+    while ((m = re.exec(text))) {
+      var at = m.index + m[1].length;
+      span.appendChild(document.createTextNode(text.slice(last, at)));
+      span.appendChild(el('mark', '', m[2]));
+      last = at + m[2].length;
+    }
+    span.appendChild(document.createTextNode(text.slice(last)));
+    return span;
+  }
+  function excerpt(text, ws) {
+    var low = text.toLowerCase(), at = -1;
+    ws.forEach(function (w) { var i = low.indexOf(w); if (i !== -1 && (at === -1 || i < at)) at = i; });
+    if (at < 140 || text.length < 320) return text.length > 320 ? text.slice(0, 300).replace(/\s+\S*$/, '') + ' ...' : text;
+    var from = text.lastIndexOf(' ', at - 110) + 1, cut = text.slice(from, from + 300).replace(/\s+\S*$/, '');
+    return '... ' + cut + (from + 300 < text.length ? ' ...' : '');
+  }
+  function group(id, title, n, note) {
+    var s = el('section', 'rgroup'); s.id = id;
+    var h = el('h2', '', title); h.appendChild(el('small', '', n + (note || '')));
+    s.appendChild(h); return s;
+  }
+  function link(href, text, cls) { var a = el('a', cls || '', text); a.href = href; return a; }
+  function render() {
+    var ws = words(q.value);
+    box.textContent = '';
+    start.hidden = ws.length > 0;
+    if (!ws.length) { sum.textContent = ''; return; }
+    var rank = function (list) {
+      return list.map(function (r) { return [score(r, ws), r]; }).filter(function (x) { return x[0]; })
+        .sort(function (x, y) { return y[0] - x[0]; }).map(function (x) { return x[1]; });
+    };
+    var iss = rank(data.issues), its = rank(data.items), sts = rank(data.stories);
+    var shown = q.value.trim();
+    sum.textContent = '';
+    if (!iss.length && !its.length && !sts.length) {
+      var none = el('div', 'rnone');
+      none.appendChild(el('p', '', 'Nothing here matches "' + shown + '" yet.'));
+      var p = el('p', '', 'Try a Scott number, a year, a person or a place, ');
+      p.appendChild(link('/catalog/', 'browse the full catalog')); p.appendChild(document.createTextNode(', or '));
+      var e = link('""" + STORE + r"""', 'look in our eBay store'); e.target = 'stampede_ebay'; p.appendChild(e);
+      p.appendChild(document.createTextNode('.'));
+      none.appendChild(p); box.appendChild(none); return;
+    }
+    sum.appendChild(document.createTextNode('"' + shown + '": '));
+    [[iss, 'r-issues', ' stamp issue', 's'], [its, 'r-shelf', ' on our shelf', ''], [sts, 'r-stories', ' stor', 'ies', 'y']].forEach(function (g, i) {
+      if (!g[0].length) return;
+      if (sum.childNodes.length > 1) sum.appendChild(document.createTextNode(' \u00b7 '));
+      var word = g[4] ? (g[0].length === 1 ? g[2] + g[4] : g[2] + g[3]) : g[2] + (g[0].length === 1 ? '' : g[3]);
+      sum.appendChild(link('#' + g[1], g[0].length + word));
+    });
+    if (iss.length) {
+      var s1 = group('r-issues', 'Stamp issues', iss.length, iss.length === 1 ? ' checked issue' : ' checked issues');
+      var ul = el('ul', 'rlist');
+      iss.slice(0, 24).forEach(function (r) {
+        var li = el('li', 'rcard');
+        li.appendChild(el('p', 'rk', 'Scott #' + r.k));
+        var h = el('h3'); var a = link(r.u, ''); a.appendChild(marked(r.n || ('Scott #' + r.k), ws)); h.appendChild(a); li.appendChild(h);
+        var dl = el('dl');
+        r.f.slice(0, 5).forEach(function (f) { dl.appendChild(el('dt', '', f[0])); var dd = el('dd'); dd.appendChild(marked(f[1], ws)); dl.appendChild(dd); });
+        li.appendChild(dl);
+        var more = el('p', 'rmore');
+        more.appendChild(link(r.u, 'All the facts for Scott #' + r.k));
+        if (r.l) more.appendChild(document.createTextNode(' \u00b7 ' + r.l + (r.l === 1 ? ' listing' : ' listings') + ' on our shelf'));
+        li.appendChild(more); ul.appendChild(li);
+      });
+      s1.appendChild(ul);
+      if (iss.length > 24) { var m1 = el('p', 'rall'); m1.appendChild(link('/catalog/issue/', 'See every checked issue by Scott number')); s1.appendChild(m1); }
+      box.appendChild(s1);
+    }
+    if (its.length) {
+      var s2 = group('r-shelf', 'On our shelf now', its.length, its.length === 1 ? ' listing title' : ' listing titles');
+      var ul2 = el('ul', 'stamps');
+      its.slice(0, 12).forEach(function (r) {
+        var li = el('li', 'edged'), a = link('/catalog/item/' + r.i + '.html', '', 'card perf');
+        var ph = el('span', r.p ? 'ph' : 'tx');
+        if (r.p) { var im = el('img'); im.src = r.p; im.alt = r.t; im.loading = 'lazy'; ph.appendChild(im); } else ph.appendChild(el('span', '', r.c));
+        a.appendChild(ph); a.appendChild(el('span', 'badge', r.f));
+        var t = el('span', 't'); t.appendChild(marked(r.t, ws)); a.appendChild(t);
+        a.appendChild(el('span', 'c', r.c)); li.appendChild(a); ul2.appendChild(li);
+      });
+      s2.appendChild(ul2);
+      var m2 = el('p', 'rall');
+      m2.appendChild(link('/catalog/?q=' + encodeURIComponent(shown), its.length > 12 ? 'See all of these in the catalog' : 'Open this search in the catalog'));
+      s2.appendChild(m2); box.appendChild(s2);
+    }
+    if (sts.length) {
+      var s3 = group('r-stories', 'Stamp stories', sts.length, sts.length === 1 ? ' story' : ' stories');
+      var ul3 = el('ul', 'rlist');
+      sts.slice(0, 12).forEach(function (r) {
+        var li = el('li', 'rcard story-hit');
+        var h = el('h3'); var a = link('/catalog/item/' + r.i + '.html#story-h', ''); a.appendChild(marked(r.h, ws)); h.appendChild(a); li.appendChild(h);
+        var p = el('p'); p.appendChild(marked(excerpt(r.s, ws), ws)); li.appendChild(p);
+        var more = el('p', 'rmore'); more.appendChild(link('/catalog/item/' + r.i + '.html#story-h', 'Read it with the stamp, and its sources')); li.appendChild(more);
+        ul3.appendChild(li);
+      });
+      s3.appendChild(ul3); box.appendChild(s3);
+    }
+  }
+  function ready(d) {
+    d.issues.forEach(function (r) { r.a = norm('scott ' + r.k + ' ' + r.n); r.b = norm(r.f.map(function (f) { return f[1]; }).join(' ')); });
+    var byKey = {};
+    d.issues.forEach(function (r) { byKey[r.k] = r; });
+    d.items.forEach(function (r) {
+      r.a = norm(r.t + ' ' + r.c);
+      r.b = norm(r.f + ' ' + r.x.map(function (f) { return f.join(' '); }).join(' ')) +
+        (r.s || []).map(function (k) { return byKey[k] ? byKey[k].a + byKey[k].b : ''; }).join('');
+    });
+    d.stories.forEach(function (r) { r.a = norm(r.h); r.b = norm(r.s + ' ' + r.t); });
+    data = d; render();
+  }
+  var params = new URLSearchParams(location.search);
+  if (params.get('q')) q.value = params.get('q');
+  q.addEventListener('input', function () {
+    clearTimeout(timer);
+    timer = setTimeout(function () {
+      if (!data) return;
+      render();
+      try { history.replaceState(null, '', location.pathname + (q.value.trim() ? '?q=' + encodeURIComponent(q.value.trim()) : '')); } catch (e) {}
+    }, 120);
+  });
+  document.getElementById('rform').addEventListener('submit', function (e) { e.preventDefault(); if (data) render(); });
+  fetch('/assets/research.json').then(function (r) { return r.json(); }).then(ready).catch(function () {
+    sum.textContent = 'The research file did not load. Reload the page, or search the catalog instead.';
+  });
+})();
+</script>
+"""
+
+
+def build_research(data):
+    """The research page: the search box, a few searches to try, what the page draws on, and the script above."""
+    ni, nt, ns = len(data["issues"]), len(data["items"]), len(data["stories"])
+    tries = "".join(f'<li><a href="/research.html?q={esc(t.replace(" ", "+"))}">{esc(t)}</a></li>' for t in RESEARCH_TRIES)
+    out = head("Stamp research: search issues, stories and our shelf | StampedeUSA",
+               f"Look up a stamp by Scott number, year, subject, person or place: {ni} issues checked against the Scott catalog "
+               f"or USPS, {ns} stamp stories with their sources, and every StampedeUSA listing.",
+               f"{SITE}/{RESEARCH_PAGE}", OG_IMAGE, current="Research").replace("<body>\n", '<body class="own-search research">\n', 1)
+    out += f"""  <section class="hero">
+    <p class="eyebrow">Stamp research</p>
+    <h1>Look it up.</h1>
+    <p class="lede">Type a Scott number, a year, a subject, a person or a place. One search reads our checked issue facts,
+      our stamp stories and every listing on the shelf today.</p>
+    <form class="find" id="rform" role="search" action="/research.html" method="get">
+      <label for="q">Search stamps and stories</label>
+      <div class="bar"><input id="q" name="q" type="search" placeholder="Try Lindbergh, C10, Columbian or 1869" autocomplete="off"><button type="submit">Search</button></div>
+    </form>
+    <ul class="tries" aria-label="Searches to try"><li>Try:</li>{tries}</ul>
+    <p class="rsum" id="rsum" aria-live="polite"></p>
+  </section>
+  <div id="results"></div>
+  <section class="rstart" id="rstart" aria-label="What this search reads">
+    <div><b>{ni}</b><span>stamp issues, each checked against the Scott catalog or USPS. <a href="/catalog/{ISSUE_DIR}/">Browse them by Scott number</a>.</span></div>
+    <div><b>{ns}</b><span>stamp stories, each naming the pages it was checked against.</span></div>
+    <div><b>{nt}</b><span>listing titles on our shelf, as of {esc(data["as_of"])}. <a href="/catalog/">Browse the catalog</a>.</span></div>
+  </section>
+  <noscript><p class="note">This search needs JavaScript. Without it, <a href="/catalog/{ISSUE_DIR}/">find a stamp by Scott number</a> or <a href="/catalog/">browse the catalog</a>.</p></noscript>
+"""
+    return out + FOOT + RESEARCH_SCRIPT + CF_BEACON + "</body>\n</html>\n"
+
+
+
 def main():
     rows, imgs, meta = load()
     now = build_now()
@@ -1201,6 +1457,10 @@ def main():
     write(os.path.join(HERE, "robots.txt"), f"User-agent: *\nAllow: /\nSitemap: {SITE}/sitemap.xml\n")
     ncat = update_shop(rows)
     newest = update_home(rows, imgs)
+    replace_block(os.path.join(HERE, "index.html"), SHELF_START, SHELF_END, shelf_line(rows, meta), indent="    ")
+    research = research_data(rows, imgs, meta, issues, stories, about, keys, shelf)
+    write(os.path.join(HERE, RESEARCH_DATA), json.dumps(research, ensure_ascii=False, separators=(",", ":")) + "\n")
+    write(os.path.join(HERE, RESEARCH_PAGE), build_research(research))
     sheet, sheet_faces = update_home_sheet(rows, imgs, avoid=set(newest))
     used = set(newest) | sheet_faces
     tiles, about_faces = about_tiles(rows, imgs, avoid=used)

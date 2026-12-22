@@ -29,7 +29,7 @@ class Page404(unittest.TestCase):
     def test_one_filled_action_and_it_goes_to_the_catalog(self):
         self.assertEqual(self.t.count('class="btn"'), 1)
         self.assertIn('<a class="btn" href="/catalog/">Browse the full catalog</a>', self.t)
-        self.assertIn('<form class="hfind" action="/catalog/"', self.t)
+        self.assertIn('<form class="hfind" action="/research.html"', self.t)   # the header search opens Research (2026-12-22)
 
     def test_ebay_links_open_in_the_shop_window(self):
         for tag in re.findall(r"<a [^>]*ebay\.com[^>]*>", self.t):
