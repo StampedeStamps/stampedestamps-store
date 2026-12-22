@@ -47,7 +47,7 @@
 <main id="main">
   <p class="crumbs"><a href="/catalog/">Catalog</a> &rsaquo; <a href="/catalog/?cat=sheets">Sheets</a></p>
   <div class="item">
-    <div class="item-stamp perf edged"><div class="frame"><span class="ph"><img src="/images/catalog/168857699520.jpg" alt="Scott #1019 (MNH) 1953 3c Washington Territory Full Sheet of 50" width="936" height="1063" fetchpriority="high"></span></div></div>
+    <div class="item-stamp perf edged"><div class="frame"><span class="ph"><img src="/images/catalog/168857699520.jpg" alt="Scott #1019 (MNH) 1953 3c Washington Territory Full Sheet of 50" width="936" height="1063" fetchpriority="high"></span><a class="zoom" href="/images/catalog/168857699520.jpg">Enlarge photo</a></div></div>
     <div class="buy">
       <h1>Scott #1019 (MNH) 1953 3c Washington Territory Full Sheet of 50</h1>
       <ul class="facts">
@@ -100,6 +100,31 @@
     <p class="tags">#StampedeUSA #stamp #StampCollecting #Philately #USStamps #Stamps #Philatelist</p>
   </div>
 </footer>
+<script>
+(function () {
+  var a = document.querySelector('.item-stamp a.zoom');
+  if (!a || !window.HTMLDialogElement) return;
+  var pic = a.parentNode.querySelector('.ph img');
+  var d = document.createElement('dialog'), img = document.createElement('img'), x = document.createElement('button');
+  d.className = 'lightbox';
+  d.setAttribute('aria-label', 'The photo, enlarged');
+  x.type = 'button'; x.className = 'lb-close'; x.textContent = 'Close';
+  img.alt = pic ? pic.alt : '';
+  d.appendChild(x); d.appendChild(img);
+  document.body.appendChild(d);
+  function show() { img.src = a.href; d.classList.remove('full'); d.showModal(); }
+  a.addEventListener('click', function (e) {
+    if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    show();
+  });
+  if (pic) { pic.style.cursor = 'zoom-in'; pic.addEventListener('click', show); }
+  d.addEventListener('close', function () { a.focus(); });
+  img.addEventListener('click', function () { d.classList.toggle('full'); });
+  x.addEventListener('click', function () { d.close(); });
+  d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
+})();
+</script>
 <script type='text/plain' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "e80dcff4fc884bdcb8b52739a867f06a"}'></script><script>(function(){var off=0,k='stampede_nocount',v='';try{var q=new URLSearchParams(location.search);v=q.get('nocount');if(v!==null){q.delete('nocount');var r=q.toString();history.replaceState(null,'',location.pathname+(r?'?'+r:'')+location.hash)}}catch(e){}if(v==='1')off=1;try{var s=window.localStorage;if(v==='1')s.setItem(k,'1');if(v==='0')s.removeItem(k);if(s.getItem(k)==='1')off=1}catch(e){}if(off)return;var t=document.querySelector('script[data-cf-beacon]');if(!t)return;var n=document.createElement('script');n.type='module';n.src=t.getAttribute('src');n.setAttribute('data-cf-beacon',t.getAttribute('data-cf-beacon'));document.head.appendChild(n)})()</script>
 </body>
 </html>

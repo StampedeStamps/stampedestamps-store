@@ -269,6 +269,7 @@
         <p class="eyebrow">Stamps and postal history, sold on eBay</p>
         <h1>From U.S. classics to worldwide flair.</h1>
         <p class="lede">Sheets and panes, singles, covers, revenues and a few travelers from abroad, all with low starting bids. Every stamp opens in our eBay store.</p>
+        <a class="storestrip" href="https://www.ebay.com/str/stampedeusa" target="stampede_ebay"><img src="images/ebay-store-logo.webp" width="192" height="192" alt=""><span><b>Shop our eBay store</b><small>STAMPede_STAMPS_USA</small></span></a>
         <form class="find" action="research.html" method="get" role="search">
           <label for="q">Search our stamps, Scott numbers and stories</label>
           <div class="bar">
@@ -292,6 +293,41 @@
       </aside>
     </div>
   </section>
+  <script>
+  /* The banner's storefront still gains a slow, silent 4-second loop (made 2026-12-22 from the same picture). Only on wide
+     screens, only when the visitor has not asked for less motion or less data, only after the page has loaded, and
+     with a Pause button. The still stays the picture the page loads with. */
+  (function () {
+    var box = document.querySelector('.banner .banner-photo'), sec = document.querySelector('.hero.banner');
+    if (!box || !sec || !window.matchMedia) return;
+    if (!matchMedia('(min-width: 44rem)').matches || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var c = navigator.connection;
+    if (c && (c.saveData || /2g/.test(c.effectiveType || ''))) return;
+    window.addEventListener('load', function () {
+      setTimeout(function () {
+        var v = document.createElement('video');
+        v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'auto'; v.tabIndex = -1;
+        v.setAttribute('aria-hidden', 'true'); v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
+        v.addEventListener('canplaythrough', function () {
+          box.appendChild(v);
+          var p = v.play();
+          if (!p || !p.then) return;
+          p.then(function () {
+            box.classList.add('moving');
+            var b = document.createElement('button');
+            b.type = 'button'; b.className = 'motion-toggle'; b.textContent = 'Pause motion';
+            b.addEventListener('click', function () {
+              if (v.paused) { v.play(); b.textContent = 'Pause motion'; } else { v.pause(); b.textContent = 'Play motion'; }
+            });
+            sec.appendChild(b);
+          }).catch(function () { v.remove(); });
+        }, { once: true });
+        v.src = 'images/motion/storefront-motion.mp4';
+        v.load();
+      }, 1500);
+    });
+  })();
+  </script>
   <ul class="shelfline" aria-label="On the shelf today">
     <!-- STORE-SHELF:START (written by build.py every morning from the day's listings - do not edit by hand) -->
     <li><a href="catalog/"><b>373</b> listings live</a></li>
