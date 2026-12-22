@@ -46,7 +46,9 @@ class PrivacyPage(unittest.TestCase):
         self.assertTrue(self.t.rstrip().endswith(tag + "\n</body>\n</html>"))
 
     def test_no_outside_stylesheet_font_or_framework(self):
-        self.assertNotIn('rel="stylesheet"', self.t)
+        # one stylesheet, our own: the 2026-12-22 look every page shares (assets/modern.css); nothing from outside
+        self.assertEqual(re.findall(r'<link rel="stylesheet" href="([^"]+)">', self.t), ["assets/modern.css"])
+        self.assertEqual(self.t.count('rel="stylesheet"'), 1)
         self.assertNotIn("@import", self.t)
         for u in re.findall(r"url\(\s*[\"']?([^)\"']+)", self.t):
             self.assertFalse(re.match(r"(?i)(https?:)?//", u), u)

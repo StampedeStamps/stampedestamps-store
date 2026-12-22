@@ -506,10 +506,12 @@ class BuildTests(unittest.TestCase):
     def test_menu_has_catalog_and_every_page_has_the_header_search(self):
         # W4 (Douglas 2026-10-17): Catalog joins the menu on every page; every page has the same header search
         # Free Rhyme Book joins the menu on every page (Douglas 2026-11-15, "A/B/C ALL THREE APPROVED")
-        want = ["Home", "Shop", "Catalog", "Sale", "About", "Feedback", "Free Rhyme Book"]
+        # Research joins the menu and the header search opens it (Douglas 2026-12-22: "support research on stamps upon
+        # keyword search"); it reads every listing the catalog holds, plus the checked facts and the stories
+        want = ["Home", "Shop", "Catalog", "Research", "Sale", "About", "Feedback", "Free Rhyme Book"]
         current = {"index.html": "Home", "shop.html": "Shop", "sale.html": "Sale", "about.html": "About",
                    "feedback.html": "Feedback", "catalog/index.html": "Catalog",
-                   "rhyme-book.html": "Free Rhyme Book"}
+                   "rhyme-book.html": "Free Rhyme Book", "research.html": "Research"}
         item = os.path.join("catalog", "item", min(f"{r['item']}.html" for r in self.rows))   # a live page, never a moved one
         current[item.replace(os.sep, "/")] = "Catalog"
         for name, here in current.items():
@@ -518,9 +520,11 @@ class BuildTests(unittest.TestCase):
             menu = head[head.index('<nav class="menu"'):head.index("</nav>")]
             self.assertEqual(re.findall(r'<li><a href="[^"]+"(?: aria-current="page")?>([^<]+)</a></li>', menu), want, name)
             self.assertEqual(re.findall(r'aria-current="page">([^<]+)<', menu), [here], name)
-            forms = re.findall(r'<form class="hfind" action="(/?catalog/)" method="get" role="search" aria-label="Site search">', head)
+            forms = re.findall(r'<form class="hfind" action="(/?research\.html)" method="get" role="search" aria-label="Site search">', head)
             self.assertEqual(len(forms), 1, name)
             self.assertIn('<input id="hq" name="q" type="search"', head, name)
+            # the eBay store is one click from every page (Douglas 2026-12-22: a greater presence of our eBay store)
+            self.assertEqual(head.count(f'<a class="ebay-cta" href="{build.STORE}" target="stampede_ebay">Shop on eBay</a>'), 1, name)
         css = read("assets/catalog.css")
         self.assertIn(".hfind {", css)
         # phones: Home, Shop and the catalog show their own catalog search right under the header instead
@@ -537,7 +541,7 @@ class BuildTests(unittest.TestCase):
             for form in re.findall(r"<form[^>]*>", t):
                 if name == "catalog/index.html" and 'onsubmit="return false"' in form:
                     continue                     # the catalog's own box filters the page in place
-                self.assertRegex(form, r'action="/?catalog/"', f"{name}: {form}")
+                self.assertRegex(form, r'action="/?(?:catalog/|research\.html)"', f"{name}: {form}")
                 self.assertNotIn("ebay.com", form, name)
             self.assertNotIn("_nkw=", t, name)
             self.assertNotIn('name="_nkw"', t, name)
@@ -819,14 +823,16 @@ class BuildTests(unittest.TestCase):
         # A3b (2026-10-24, scorecard A3): exactly one filled action per page; every other button is "btn alt"
         # (outlined, same size and words). Home and Shop lead with their catalog search; the other three with a button.
         hero_search = re.compile(r'<form class="find"[^>]*>.*?<button type="submit">Search</button>', re.S)
-        for page, lead in (("index.html", "search"), ("shop.html", "search"), ("sale.html", "btn"),
+        for page, lead in (("index.html", "search+store"), ("shop.html", "search"), ("sale.html", "btn"),
                            ("about.html", "btn"), ("feedback.html", "btn")):
             t = read(page)
             main = t[t.index('<main id="main">'):t.index("</main>")]
             filled = re.findall(r'<a class="btn"[ >]', main)
             self.assertEqual(len(filled), 0 if lead == "search" else 1, page)
-            if lead == "search":
+            if lead.startswith("search"):
                 self.assertTrue(hero_search.search(main), page)
+            if lead == "search+store":   # Douglas 2026-12-22: Home's banner gives our eBay store its own filled button
+                self.assertIn(f'<a class="btn" href="{build.STORE}" target="stampede_ebay">Shop our eBay store</a>', main, page)
             self.assertIn(".btn.alt { background: transparent; color: var(--link); border-color: var(--link); }", t, page)
             self.assertGreaterEqual(main.count('<a class="btn alt" '), 1, page)
 
@@ -885,7 +891,7 @@ class BuildTests(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(ROOT, "images", "hero@2x.jpg")))
         # Douglas 2026-12-21: the shopfront leads Home; the horse stays the icon, the share card and the 404 page's logo
         home = read("index.html")
-        hero = home[home.index('<section class="hero">'):home.index("</section>", home.index('<section class="hero">'))]
+        hero = home[home.index('<section class="hero banner">'):home.index("</section>", home.index('<section class="hero banner">'))]
         self.assertIn('images/shop/storefront-768.webp', hero)
         self.assertNotIn("hero.jpg", home)
         self.assertIn("/images/hero.jpg", read("404.html"))
@@ -997,6 +1003,96 @@ class BuildTests(unittest.TestCase):
             for sel in capped.get(name, ()):
                 self.assertRegex(t, r"\n\s*" + re.escape(sel) + r" \{[^}]*max-width: 50ch;", f"{name} {sel}")
         self.assertIn('<p class="verse">Combine wins, shipping drops too,<br>follow us &mdash; fresh finds for you.<br>', read("about.html"))
+
+    def test_the_2026_12_look_is_linked_last_on_every_page(self):
+        # Douglas 2026-12-22 ("much more modern, crisp, photographic"): one stylesheet, assets/modern.css, restyles every
+        # page; it must come after the page's own styles (a later rule wins) and exist. Removing the link undoes the look.
+        self.assertTrue(os.path.exists(os.path.join(ROOT, "assets", "modern.css")))
+        hand = [(name, read(name), "assets/modern.css") for name in build.PAGES + ["rhyme-book.html", "privacy.html"]]
+        hand.append(("404.html", read("404.html"), "/assets/modern.css"))
+        built = [(p[len(ROOT) + 1:], open(p, encoding="utf-8").read(), "/assets/modern.css") for p in pages()]
+        built.append(("research.html", read("research.html"), "/assets/modern.css"))
+        for name, t, want in hand + built:
+            head = t[:t.index("</head>")]
+            self.assertEqual(re.findall(r'<link rel="stylesheet" href="([^"]*modern\.css)">', head), [want], name)
+            self.assertTrue(head.rstrip().endswith(f'<link rel="stylesheet" href="{want}">'), name)
+        css = read("assets/modern.css")
+        self.assertNotIn("http", css.replace("https://", "http"))        # rule 8: no outside font, image or sheet
+        self.assertNotIn("@import", css)
+
+    def test_home_banner_names_our_ebay_store_with_dated_numbers(self):
+        # Douglas 2026-12-22: "a greater presence of our ebay store on that site - specifically the home page banner".
+        # The banner's store card shows the store's own logo and name, the Feedback page's dated numbers (hard rule 12)
+        # and one filled button to the store; no eBay logo, no price, no undated claim.
+        home = read("index.html")
+        card = home[home.index('<aside class="storecard"'):home.index("</aside>")]
+        self.assertIn('<img src="images/ebay-store-logo.webp" width="192" height="192" alt="', card)
+        self.assertTrue(os.path.exists(os.path.join(ROOT, "images", "ebay-store-logo.webp")))
+        self.assertLess(os.path.getsize(os.path.join(ROOT, "images", "ebay-store-logo.webp")), 30 * 1024)
+        self.assertIn("STAMPede_STAMPS_USA", card)
+        self.assertEqual(card.count('target="stampede_ebay"'), 2)        # the store button and the feedback link
+        self.assertRegex(card, r"eBay feedback ratings for the last 12 months, as of [A-Z][a-z]+ \d{1,2}, \d{4}\.")
+        self.assertNotIn("%", card)
+        self.assertNotIn("$", card)
+
+    def test_home_shelf_line_counts_what_the_catalog_filters_show(self):
+        home = read("index.html")
+        line = block(home, "STORE-SHELF")
+        n = len(self.rows)
+        auctions = sum(1 for r in self.rows if r["format"] == "AUCTION")
+        fixed = sum(1 for r in self.rows if r["format"] == "FIXED_PRICE")
+        self.assertIn(f'<li><a href="catalog/"><b>{n}</b> listings live</a></li>', line)
+        if auctions:
+            self.assertRegex(line, rf'<li><a href="catalog/\?fmt=Auction"><b>{auctions}</b> auctions?</a></li>')
+        if fixed:
+            self.assertIn(f'<li><a href="catalog/?fmt=Buy%20It%20Now"><b>{fixed}</b> Buy It Now</a></li>', line)
+        self.assertEqual(build.shelf_line([], {"as_of": "2026-12-22"})[0], '<li><a href="catalog/"><b>0</b> listings live</a></li>')
+        self.assertEqual(len(build.shelf_line([], {})), 2)               # no auctions, no Buy It Now: those pills are left out
+        self.assertRegex(line, r"as of \d{4}-\d{2}-\d{2}</a></li>")
+
+    def test_research_page_searches_only_what_the_site_already_says(self):
+        # Douglas 2026-12-22: "support research on stamps upon keyword search". The page and its data are written by the
+        # build from the same checked files the item and issue pages use; nothing in the data is new, priced or graded.
+        page = read("research.html")
+        data = json.loads(read("assets/research.json"))
+        self.assertIn(f'<link rel="canonical" href="{build.SITE}/research.html">', page)
+        self.assertIn(f"<loc>{build.SITE}/research.html</loc>", read("sitemap.xml"))
+        self.assertIn("fetch('/assets/research.json')", page)
+        self.assertEqual(page.count("static.cloudflareinsights.com/beacon.min.js"), 1)
+        self.assertNotIn("_nkw", page)
+        self.assertNotIn("innerHTML", page)                              # results are built as text nodes, never as markup
+        facts, _ = build.load_issues()
+        keys = build.issue_keys(facts)
+        self.assertEqual([i["k"] for i in data["issues"]], [build.scott_text(k) for k in keys])
+        for i in data["issues"]:
+            self.assertTrue(os.path.exists(os.path.join(ROOT, *i["u"].strip("/").split("/"))), i["u"])
+        titles = {r["title"] for r in self.rows}
+        self.assertEqual({i["t"] for i in data["items"]}, titles)
+        self.assertEqual(sum(i["n"] for i in data["items"]), len(self.rows))
+        live = {r["item"] for r in self.rows}
+        for i in data["items"]:
+            self.assertIn(i["i"], live)
+            if "p" in i:
+                self.assertTrue(os.path.exists(os.path.join(ROOT, *i["p"].strip("/").split("/"))), i["p"])
+        stories = build.load_stories()
+        told = {s["story"] for t, s in stories.items() if t in titles}
+        self.assertEqual({s["s"] for s in data["stories"]}, told)
+        self.assertEqual(len(data["stories"]), len(told))
+        for s in data["stories"]:
+            self.assertIn(s["i"], live)
+        blob = json.dumps(data, ensure_ascii=False)
+        for t in sorted(titles, key=len, reverse=True):                  # titles may carry a face value; strip them first
+            blob = blob.replace(json.dumps(t, ensure_ascii=False)[1:-1], "")
+        self.assertNotIn("$", blob)
+        self.assertEqual(data["as_of"], build.load()[2].get("as_of", ""))
+
+    def test_research_data_is_the_same_on_every_build(self):
+        first = read("assets/research.json")
+        rows_, imgs, meta = build.load()
+        issues = build.load_issues()
+        again = build.research_data(rows_, imgs, meta, issues, build.load_stories(), build.load_about(),
+                                    build.issue_keys(issues[0]), build.issue_shelf(rows_, issues))
+        self.assertEqual(json.dumps(again, ensure_ascii=False, separators=(",", ":")) + "\n", first)
 
     def test_stories_are_sourced_and_shown(self):
         # Douglas 2026-12-22: each item has a story. Every story names the pages it was checked against, never a

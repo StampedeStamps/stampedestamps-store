@@ -230,6 +230,7 @@
   ]
 }
 </script>
+<link rel="stylesheet" href="assets/modern.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to the stamps</a>
@@ -243,42 +244,62 @@
         <li><a href="index.html" aria-current="page">Home</a></li>
         <li><a href="shop.html">Shop</a></li>
         <li><a href="catalog/">Catalog</a></li>
+        <li><a href="research.html">Research</a></li>
         <li><a href="sale.html">Sale</a></li>
         <li><a href="about.html">About</a></li>
         <li><a href="feedback.html">Feedback</a></li>
         <li><a href="rhyme-book.html">Free Rhyme Book</a></li>
       </ul>
     </nav>
-    <form class="hfind" action="catalog/" method="get" role="search" aria-label="Site search">
-      <input id="hq" name="q" type="search" placeholder="Search the catalog" aria-label="Search the catalog" autocomplete="off">
+    <form class="hfind" action="research.html" method="get" role="search" aria-label="Site search">
+      <input id="hq" name="q" type="search" placeholder="Search stamps and stories" aria-label="Search stamps and stories" autocomplete="off">
       <button type="submit">Search</button>
     </form>
+    <a class="ebay-cta" href="https://www.ebay.com/str/stampedeusa" target="stampede_ebay">Shop on eBay</a>
   </div>
 </header>
 
 <main id="main">
 
-  <!-- ===================== HERO: headline, catalog search, the shopfront ===================== -->
-  <section class="hero">
+  <!-- ===================== HERO: the banner - headline, search, and our eBay store (Douglas 2026-12-22) ===================== -->
+  <section class="hero banner">
+    <div class="shot banner-photo"><img src="images/shop/storefront-768.webp" srcset="images/shop/storefront-480.webp 480w, images/shop/storefront-768.webp 768w, images/shop/storefront-1280.webp 1280w" sizes="(min-width: 44rem) 62vw, 100vw" width="1280" height="720" alt="A brick shopfront with a purple awning, framed stamps in the window and a hanging StampedeUSA sign" fetchpriority="high"></div>
     <div class="hero-row">
       <div>
+        <p class="eyebrow">Stamps and postal history, sold on eBay</p>
         <h1>From U.S. classics to worldwide flair.</h1>
-        <p class="lede">Sheets and panes, singles, covers, revenues and a few travelers from abroad, all with low starting bids. Every stamp opens on eBay.</p>
-        <form class="find" action="catalog/" method="get" role="search">
-          <label for="q">Search the catalog</label>
+        <p class="lede">Sheets and panes, singles, covers, revenues and a few travelers from abroad, all with low starting bids. Every stamp opens in our eBay store.</p>
+        <form class="find" action="research.html" method="get" role="search">
+          <label for="q">Search our stamps, Scott numbers and stories</label>
           <div class="bar">
-            <input id="q" name="q" type="search" placeholder="Try Batman, eagle, Boston or 1962" autocomplete="off">
+            <input id="q" name="q" type="search" placeholder="Try Lindbergh, C10, Columbian or 1869" autocomplete="off">
             <button type="submit">Search</button>
           </div>
         </form>
         <p class="verse">Combine wins, shipping drops too,<br>follow us &mdash; fresh finds for you!</p>
       </div>
-      <div class="shot perf edged"><img src="images/shop/storefront-768.webp" srcset="images/shop/storefront-480.webp 480w, images/shop/storefront-768.webp 768w, images/shop/storefront-1280.webp 1280w" sizes="(min-width: 72rem) 32rem, (min-width: 44rem) 44vw, calc(100vw - 4.4rem)" width="1280" height="720" alt="A brick shopfront with a purple awning, framed stamps in the window and a hanging StampedeUSA sign"></div>
+      <aside class="storecard" aria-labelledby="sc-name">
+        <div class="sc-head">
+          <img src="images/ebay-store-logo.webp" width="192" height="192" alt="Our eBay store logo: a galloping horse made of postage stamps over the U.S. flag">
+          <div><p class="sc-kicker">Our store on eBay</p><p class="sc-name" id="sc-name">STAMPede_STAMPS_USA</p></div>
+        </div>
+        <ul class="sc-stats"><li><b>164</b>positive</li><li><b>0</b>neutral</li><li><b>0</b>negative</li></ul>
+        <div class="sc-go">
+          <a class="btn" href="https://www.ebay.com/str/stampedeusa" target="stampede_ebay">Shop our eBay store</a>
+          <a class="btn alt" href="catalog/">Browse the full catalog</a>
+        </div>
+        <p class="sc-src">eBay feedback ratings for the last 12 months, as of December 22, 2026. <a href="https://www.ebay.com/fdbk/feedback_profile/stampede_usa" target="stampede_ebay">Read every review on eBay</a>. Save the store there to see new finds first.</p>
+      </aside>
     </div>
-
-    <p class="facts"><span><b>145</b>positive</span><span><b>0</b>neutral</span><span><b>0</b>negative</span><span><b>Combined</b>shipping on multiple wins</span></p>
-    <p class="facts-src">eBay feedback ratings for the last 12 months, as of October 16, 2026. <a href="https://www.ebay.com/fdbk/feedback_profile/stampede_usa" target="stampede_ebay">Read every review on eBay</a>.</p>
   </section>
+  <ul class="shelfline" aria-label="On the shelf today">
+    <!-- STORE-SHELF:START (written by build.py every morning from the day's listings - do not edit by hand) -->
+    <li><a href="catalog/"><b>373</b> listings live</a></li>
+    <li><a href="catalog/?fmt=Auction"><b>13</b> auctions</a></li>
+    <li><a href="catalog/?fmt=Buy%20It%20Now"><b>360</b> Buy It Now</a></li>
+    <li><a href="https://www.ebay.com/str/stampedeusa" target="stampede_ebay">All of it on eBay, as of 2026-12-21</a></li>
+    <!-- STORE-SHELF:END -->
+  </ul>
 
   <!-- ===================== SHOP BY CATEGORY: the stamp sheet, each tile a real stamp (rewritten by build.py every morning) ===================== -->
   <section class="block" id="categories">
@@ -320,7 +341,6 @@
       <!-- NEWLY-LISTED:END -->
     </ul>
     <p class="note">Prices, bids and time left are always current on eBay.</p>
-    <a class="btn alt" href="catalog/">Browse the full catalog</a>
   </section>
 
   <!-- ===================== TWO WAYS TO BUY ===================== -->
