@@ -254,6 +254,49 @@ def issue_box(title, issues):
             f'    <ul class="facts">\n{lis}    </ul>\n    <p class="note">{issue_sources(found)}</p>\n{more}  </section>\n')
 
 
+def load_stories():
+    """{exact listing title: {headline, story, sources}} from data/stories.csv; empty when the file is missing. Keyed by
+    title, not item number, so a relisted stamp keeps its story."""
+    p = os.path.join(HERE, "data", "stories.csv")
+    return {r["title"]: r for r in read_csv(p) if r["story"]} if os.path.exists(p) else {}
+
+
+def load_about():
+    """{exact listing title: {rows, sources}} from data/about.csv: the fact list for a listing whose Scott numbers have
+    no checked rows in issue_facts.csv (a lot, a cover, a foreign stamp). rows is a JSON list of [label, value]."""
+    p = os.path.join(HERE, "data", "about.csv")
+    return {r["title"]: r for r in read_csv(p)} if os.path.exists(p) else {}
+
+
+def about_box(title, about):
+    """The "About this issue" section from data/about.csv; "" when the title has no rows."""
+    a = about.get(title)
+    rows = json.loads(a["rows"]) if a else []
+    if not rows:
+        return ""
+    lis = "".join(f"      <li><b>{esc(k)}</b><span>{esc(v)}</span></li>\n" for k, v in rows)
+    said = ["Checked against the Scott catalog."] if a.get("catalog") else []
+    urls = [u for u in a["sources"].split() if u.startswith(("https://", "http://"))]
+    if urls:
+        said.append("Sources: " + ", ".join(
+            f'<a href="{esc(u)}">{esc(urlparse(u).netloc.removeprefix("www."))}</a>' for u in urls) + ".")
+    said.append("The eBay listing shows this item's own photos and condition.")
+    return (f'  <section class="about-issue" aria-labelledby="issue-h">\n    <h2 id="issue-h">About this issue</h2>\n'
+            f'    <ul class="facts">\n{lis}    </ul>\n    <p class="note">{" ".join(said)}</p>\n  </section>\n')
+
+
+def story_box(title, stories):
+    """The item page's story about the subject, with the pages it was checked against; "" when there is none."""
+    s = stories.get(title)
+    if not s:
+        return ""
+    urls = [u for u in s["sources"].split() if u.startswith(("https://", "http://www.uspostalbulletins.com/"))]
+    links = ", ".join(f'<a href="{esc(u)}">{esc(urlparse(u).netloc.removeprefix("www."))}</a>' for u in urls)
+    return (f'  <section class="story" aria-labelledby="story-h">\n    <h2 id="story-h">Stampede Story About This Issue</h2>\n'
+            f'    <h3>{esc(s["headline"])}</h3>\n'
+            f'    <p>{esc(s["story"])}</p>\n    <p class="note">Read more: {links}.</p>\n  </section>\n')
+
+
 def parse_utc(s):
     """'2026-10-22T22:28:27Z' -> an aware datetime; None if blank or unreadable."""
     try:
@@ -563,7 +606,7 @@ def build_index(rows, imgs, meta, numbers=0):
     return out
 
 
-def build_item(r, rows_by_cat, imgs, issues=({}, {})):
+def build_item(r, rows_by_cat, imgs, issues=({}, {}), stories={}, about={}):
     item, title = r["item"], r["title"]
     fmt = FORMAT.get(r["format"], r["format"])
     same = rows_by_cat[r["category"]]
@@ -586,7 +629,7 @@ def build_item(r, rows_by_cat, imgs, issues=({}, {})):
     </div>
   </div>
 """
-    out += issue_box(title, issues)
+    out += (issue_box(title, issues) or about_box(title, about)) + story_box(title, stories)
     if rel:
         out += '  <section class="related"><h2>More from ' + esc(r["category"]) + '</h2>\n  <ul class="stamps">\n'
         out += "\n".join("    " + card([x], imgs) for x in rel)
@@ -1138,8 +1181,9 @@ def main():
     # the issue pages: one per checked Scott number, listed or not, so their addresses never depend on the day's listings
     keys, shelf = issue_keys(issues[0]), issue_shelf(rows, issues)
     write(os.path.join(out_dir, "index.html"), build_index(rows, imgs, meta, len(keys)))
+    stories, about = load_stories(), load_about()
     for r in rows:
-        write(os.path.join(out_dir, "item", f"{r['item']}.html"), build_item(r, by_cat, imgs, issues))
+        write(os.path.join(out_dir, "item", f"{r['item']}.html"), build_item(r, by_cat, imgs, issues, stories, about))
     targets = moved_targets(moved, rows)
     for old, r in sorted(targets.items()):
         write(os.path.join(out_dir, "item", f"{old}.html"), build_moved(r))
