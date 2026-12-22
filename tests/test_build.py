@@ -1057,7 +1057,8 @@ class BuildTests(unittest.TestCase):
         data = json.loads(read("assets/research.json"))
         self.assertIn(f'<link rel="canonical" href="{build.SITE}/research.html">', page)
         self.assertIn(f"<loc>{build.SITE}/research.html</loc>", read("sitemap.xml"))
-        self.assertIn("fetch('/assets/research.json')", page)
+        self.assertIn("get('/assets/research.json')", page)
+        self.assertIn("get('/assets/us_stamps.json')", page)
         self.assertEqual(page.count("static.cloudflareinsights.com/beacon.min.js"), 1)
         self.assertNotIn("_nkw", page)
         self.assertNotIn("innerHTML", page)                              # results are built as text nodes, never as markup
@@ -1085,6 +1086,18 @@ class BuildTests(unittest.TestCase):
             blob = blob.replace(json.dumps(t, ensure_ascii=False)[1:-1], "")
         self.assertNotIn("$", blob)
         self.assertEqual(data["as_of"], build.load()[2].get("as_of", ""))
+
+    def test_every_us_stamp_shows_our_photo_when_on_the_shelf_else_the_museum_picture(self):
+        stamps = json.loads(read("assets/us_stamps.json"))["stamps"]
+        us, (facts, _) = build.load_us(), build.load_issues()
+        self.assertEqual({s["k"] for s in stamps}, {build.scott_text(k) for k in {**us, **facts} if build.scott_parts(k)})
+        live = {r["item"] for r in self.rows}
+        for s in stamps:
+            for item, _title in s.get("s", []):
+                self.assertIn(item, live, s["k"])
+            if "p" in s:
+                self.assertTrue(os.path.exists(os.path.join(ROOT, *s["p"].strip("/").split("/"))), s["p"])
+                self.assertEqual(s["p"].startswith("/images/us/"), "own" not in s, s["k"])
 
     def test_research_data_is_the_same_on_every_build(self):
         first = read("assets/research.json")
