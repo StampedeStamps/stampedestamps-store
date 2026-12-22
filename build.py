@@ -1106,7 +1106,7 @@ def issue_card(key, f, r, imgs):
             f'<span class="c">{esc(f["issued"])}</span></a></li>')
 
 
-def build_issue(key, keys, facts, shelf, imgs, meta):
+def build_issue(key, keys, facts, shelf, imgs, meta, us=None):
     """One issue page. `keys` is issue_keys(): every Scott number with a page, in catalog order. `shelf` is issue_shelf()."""
     f, n, i = facts[key], scott_text(key), keys.index(key)
     mine = shelf.get(key, [])
@@ -1137,11 +1137,11 @@ def build_issue(key, keys, facts, shelf, imgs, meta):
                 + f'\n  </ul>\n      <p class="note">{len(mine)} listings of this issue are on the shelf. Each button '
                 f'opens its listing on eBay, where the price, bids and every photo are current.</p>\n{asof}  </section>\n')
         tail = " Each eBay listing shows that item's own photos and condition."
-    elif us_picture(key):                       # nothing on the shelf: the real stamp, from the National Postal Museum
+    elif us_picture(key):                       # nothing on the shelf: a picture of the real stamp, credited
         out += (f'  <div class="item">\n    <div class="item-stamp perf edged"><div class="frame"><span class="ph">'
                 f'<img src="{us_picture(key)}" alt="Scott #{esc(n)}, {esc(f["issue"])}"></span></div></div>\n'
                 f'    <div class="buy">\n{h1}{key_line}      <a class="btn" href="/catalog/">Browse the full catalog</a>\n'
-                '      <p class="note">Picture: Smithsonian National Postal Museum (CC0). It is not an item for sale.</p>\n'
+                f'      <p class="note">{esc((us or {}).get(key, {}).get("credit", "Picture"))}. It is not an item for sale.</p>\n'
                 '    </div>\n  </div>\n')
         tail = ""
     else:                                       # the facts lead; the words about the shelf come after them, below
@@ -1282,9 +1282,19 @@ US_TITLE = re.compile(r"Scott\s*#\s*([A-Z]{0,4}[1-9]\d{0,3}[A-Za-z]?)\s*\(")
 
 
 def load_us():
-    """{Scott number: the museum's row}; empty when the file is missing."""
-    path = os.path.join(HERE, "data", "us_stamps.csv")
-    return {r["scott"]: r for r in read_csv(path) if scott_parts(r["scott"])} if os.path.exists(path) else {}
+    """{Scott number: its row}: the museum's (data/us_stamps.csv), then data/us_more.csv for numbers it lacks (our own
+    photos, and public-domain Wikimedia Commons files that state their Scott number). Empty when the files are missing."""
+    out = {}
+    for name in ("us_stamps.csv", "us_more.csv"):
+        path = os.path.join(HERE, "data", name)
+        for r in read_csv(path) if os.path.exists(path) else []:
+            if not scott_parts(r["scott"]):
+                continue
+            if r["scott"] not in out:
+                out[r["scott"]] = {"note": "", "credit": "National Postal Museum picture", **r}
+            elif r.get("credit") and us_picture(r["scott"]):
+                out[r["scott"]]["credit"] = r["credit"]           # the museum has the record, the picture came from here
+    return out
 
 
 def us_picture(key):
@@ -1314,7 +1324,7 @@ def us_data(rows, imgs, issues, us):
             e["u"] = issue_url(k)
             e["f"] = [[labels[x], f[x]] for x in RESEARCH_FACTS if f.get(x)]
         if m:
-            e["d"], e["m"] = m["note"], m["url"]
+            e["d"], e["m"], e["by"] = m["note"], m["url"], m["credit"]
         if mine:
             e["s"] = [[r["item"], r["title"]] for r in mine[:4]]
             e["c"] = len(mine)
@@ -1414,7 +1424,7 @@ RESEARCH_SCRIPT = r"""<script>
     if (r.p) {
       var im = el('img'); im.src = r.p; im.loading = 'lazy'; im.alt = 'Scott #' + r.k + (r.n ? ', ' + r.n : '');
       if (r.own) { var own = link('/catalog/item/' + r.s[0][0] + '.html', ''); own.appendChild(im); fig.appendChild(own); } else fig.appendChild(im);
-      fig.appendChild(el('figcaption', '', r.own ? 'Our photo, on the shelf now' : 'National Postal Museum picture'));
+      fig.appendChild(el('figcaption', '', r.own ? 'Our photo, on the shelf now' : (r.by || '')));
     } else fig.appendChild(el('figcaption', 'nopic', 'No free picture yet'));
     li.appendChild(fig);
     li.appendChild(el('p', 'rk', 'Scott #' + r.k + (r.y ? ' \u00b7 ' + r.y : '')));
@@ -1434,7 +1444,7 @@ RESEARCH_SCRIPT = r"""<script>
     var more = el('p', 'rmore');
     var add = function (a) { if (more.childNodes.length) more.appendChild(document.createTextNode(' \u00b7 ')); more.appendChild(a); };
     if (r.u) add(link(r.u, 'All the facts'));
-    if (r.m) { var m = link(r.m, 'Museum record'); m.target = '_blank'; m.rel = 'noopener'; add(m); }
+    if (r.m) { var m = link(r.m, /wikimedia/.test(r.m) ? 'Picture source' : 'Museum record'); m.target = '_blank'; m.rel = 'noopener'; add(m); }
     li.appendChild(more);
     return li;
   }
@@ -1598,8 +1608,9 @@ def build_research(data, guides=()):
 {topics}  <div id="results"></div>
   <section class="rgroup" aria-labelledby="deeper-h"><h2 id="deeper-h">Keep researching</h2>
     <ul class="facts">{links}</ul>
-    <p class="note">Stamp pictures without our own photo are CC0 images from the Smithsonian National Postal Museum. Numbers the
-      museum has not pictured, most of them newer issues, are not listed here yet.</p>
+    <p class="note">Each picture says where it came from: our own photos, the Smithsonian National Postal Museum (CC0) or a
+      public-domain file on Wikimedia Commons. Numbers with no picture we may use, most of them newer issues, are not all
+      listed here yet.</p>
   </section>
   <section class="rstart" id="rstart" aria-label="What this search reads">
     <div><b>{ni}</b><span>stamp issues, each checked against the Scott catalog or USPS. <a href="/catalog/{ISSUE_DIR}/">Browse them by Scott number</a>.</span></div>
@@ -1782,7 +1793,7 @@ def main():
     if keys:
         write(os.path.join(out_dir, ISSUE_DIR, "index.html"), build_issue_index(keys, issues[0], shelf, meta))
     for k in keys:
-        write(os.path.join(out_dir, ISSUE_DIR, f"scott-{k.lower()}.html"), build_issue(k, keys, issues[0], shelf, imgs, meta))
+        write(os.path.join(out_dir, ISSUE_DIR, f"scott-{k.lower()}.html"), build_issue(k, keys, issues[0], shelf, imgs, meta, load_us()))
     issue_urls = ([f"{SITE}/catalog/{ISSUE_DIR}/"] + [SITE + issue_url(k) for k in keys]) if keys else []
     guide_dir = os.path.join(HERE, GUIDE_DIR)
     if os.path.isdir(guide_dir):

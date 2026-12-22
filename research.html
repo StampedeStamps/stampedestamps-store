@@ -63,8 +63,9 @@
   <div id="results"></div>
   <section class="rgroup" aria-labelledby="deeper-h"><h2 id="deeper-h">Keep researching</h2>
     <ul class="facts"><li><a href="https://postalmuseum.si.edu/exhibition/about-us-stamps" target="_blank" rel="noopener">National Postal Museum: about US stamps</a></li><li><a href="https://postalmuseum.si.edu/exhibition/about-us-stamps-classic-period-1847-1893-american-bank-note-company-1879-1893/small-bank" target="_blank" rel="noopener">Small Bank Note issues, 1890-1893</a></li><li><a href="https://postalmuseum.si.edu/exhibition/about-us-stamps/bureau-period-1894-1939" target="_blank" rel="noopener">Bureau period, 1894-1939</a></li><li><a href="https://postalmuseum.si.edu/sites/default/files/education/pdfs/design-it-lesson-1.pdf" target="_blank" rel="noopener">Design It! a stamp design lesson (PDF)</a></li><li><a href="https://stamps.org/" target="_blank" rel="noopener">American Philatelic Society</a></li><li><a href="https://stamps.org/stamp-albums" target="_blank" rel="noopener">Free stamp album pages</a></li><li><a href="https://stamps.org/Portals/0/albums/Nondenominated.pdf" target="_blank" rel="noopener">Nondenominated stamps and their values (PDF)</a></li><li><a href="http://www.rdhinstl.com/revs.htm" target="_blank" rel="noopener">US Scott-listed revenue stamps, an overview</a></li><li><a href="https://usps-mailin-it.simplecast.com/" target="_blank" rel="noopener">Mailin&#x27; It!, the USPS podcast</a></li><li><a href="https://www.jstor.org/stable/260594" target="_blank" rel="noopener">The Symbolism of Postage Stamps (JSTOR)</a></li></ul>
-    <p class="note">Stamp pictures without our own photo are CC0 images from the Smithsonian National Postal Museum. Numbers the
-      museum has not pictured, most of them newer issues, are not listed here yet.</p>
+    <p class="note">Each picture says where it came from: our own photos, the Smithsonian National Postal Museum (CC0) or a
+      public-domain file on Wikimedia Commons. Numbers with no picture we may use, most of them newer issues, are not all
+      listed here yet.</p>
   </section>
   <section class="rstart" id="rstart" aria-label="What this search reads">
     <div><b>357</b><span>stamp issues, each checked against the Scott catalog or USPS. <a href="/catalog/issue/">Browse them by Scott number</a>.</span></div>
@@ -136,7 +137,7 @@
     if (r.p) {
       var im = el('img'); im.src = r.p; im.loading = 'lazy'; im.alt = 'Scott #' + r.k + (r.n ? ', ' + r.n : '');
       if (r.own) { var own = link('/catalog/item/' + r.s[0][0] + '.html', ''); own.appendChild(im); fig.appendChild(own); } else fig.appendChild(im);
-      fig.appendChild(el('figcaption', '', r.own ? 'Our photo, on the shelf now' : 'National Postal Museum picture'));
+      fig.appendChild(el('figcaption', '', r.own ? 'Our photo, on the shelf now' : (r.by || '')));
     } else fig.appendChild(el('figcaption', 'nopic', 'No free picture yet'));
     li.appendChild(fig);
     li.appendChild(el('p', 'rk', 'Scott #' + r.k + (r.y ? ' \u00b7 ' + r.y : '')));
@@ -156,7 +157,7 @@
     var more = el('p', 'rmore');
     var add = function (a) { if (more.childNodes.length) more.appendChild(document.createTextNode(' \u00b7 ')); more.appendChild(a); };
     if (r.u) add(link(r.u, 'All the facts'));
-    if (r.m) { var m = link(r.m, 'Museum record'); m.target = '_blank'; m.rel = 'noopener'; add(m); }
+    if (r.m) { var m = link(r.m, /wikimedia/.test(r.m) ? 'Picture source' : 'Museum record'); m.target = '_blank'; m.rel = 'noopener'; add(m); }
     li.appendChild(more);
     return li;
   }
