@@ -157,8 +157,10 @@ footer.selvage { background: var(--deep); margin-top: 0; }
 .banner .find label { color: #fff; font-size: .85rem; }
 .banner .find .bar { gap: 0; background: #fff; border-radius: 999px; padding: .3rem; box-shadow: 0 10px 30px rgba(0,0,0,.28); }
 .banner .find input { border: 0; background: transparent; color: #17141F; border-radius: 999px; padding: .7rem 1.1rem; font-size: 1.02rem; }
-.banner .find input:focus { outline: none; }
+.banner .find input:focus-visible { outline: 3px solid #4B006E; outline-offset: -4px; border-radius: 999px; }
 .banner .find .bar:focus-within { outline: 3px solid var(--gold); outline-offset: 2px; }
+/* prose stays a readable width inside the wider page (design standard: 45 to 75 characters a line) */
+.frame > p, .hero p.lede { max-width: 36rem; }
 .banner .find button { border-radius: 999px; background: #4B006E; border-color: #4B006E; color: #fff; padding: .7rem 1.5rem; }
 .banner .verse { color: rgba(255,255,255,.72); margin: 0; font-size: .95rem; }
 .banner :focus-visible { outline-color: var(--gold); }
@@ -229,7 +231,7 @@ ul.facts b { font-weight: 600; font-size: .9rem; }
 .research .find .bar { display: flex; gap: 0; margin-top: .4rem; background: var(--paper); border: 1.5px solid var(--link); border-radius: 999px; padding: .28rem; }
 .research .find .bar:focus-within { box-shadow: 0 0 0 4px rgba(75,0,110,.16); }
 .research .find input { flex: 1; min-width: 0; width: auto; border: 0; background: transparent; border-radius: 999px; padding: .7rem 1.1rem; font-size: 1.05rem; }
-.research .find input:focus { outline: none; }
+.research .find input:focus-visible { outline: 3px solid var(--link); outline-offset: -4px; border-radius: 999px; }
 .research .find button { color: #fff; background: var(--purple); border: 0; border-radius: 999px; cursor: pointer; }
 .tries { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; margin: .9rem 0 0; padding: 0; list-style: none; font-size: .9rem; color: var(--soft); }
 .tries a { display: inline-block; padding: .34rem .8rem; border-radius: 999px; background: var(--well); color: var(--ink); text-decoration: none; font-weight: 550; }
