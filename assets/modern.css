@@ -261,3 +261,13 @@ mark { background: #FBE9A9; color: #17141F; border-radius: 3px; padding: 0 .12em
 .rstart > div { background: var(--well); border-radius: 14px; padding: 1.2rem 1.3rem; }
 .rstart b { display: block; font-size: 1.9rem; font-weight: 750; letter-spacing: -.02em; color: var(--link); line-height: 1.1; }
 .rstart span { font-size: .92rem; color: var(--soft); }
+
+/* every US stamp: research cards with a picture */
+.uslist { grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
+.uscard figure { margin: 0 0 .3rem; text-align: center; background: var(--well); border-radius: 10px; padding: .6rem; }
+.uscard img { max-width: 100%; height: 11rem; object-fit: contain; }
+.uscard figcaption { font-size: .75rem; color: var(--soft); }
+.uscard figcaption.nopic { height: 11rem; display: flex; align-items: center; justify-content: center; }
+.onshelf { display: flex; flex-direction: column; gap: .2rem; font-size: .9rem; border-top: 1px solid var(--rule); padding-top: .4rem; }
+button.chip { font: inherit; font-size: .9rem; cursor: pointer; color: var(--ink); background: var(--paper); border: 1px solid var(--rule); border-radius: 99px; padding: .3rem .8rem; }
+button.chip[aria-pressed="true"] { background: #4B006E; border-color: #4B006E; color: #fff; }

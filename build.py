@@ -1061,6 +1061,13 @@ def build_issue(key, keys, facts, shelf, imgs, meta):
                 + f'\n  </ul>\n      <p class="note">{len(mine)} listings of this issue are on the shelf. Each button '
                 f'opens its listing on eBay, where the price, bids and every photo are current.</p>\n{asof}  </section>\n')
         tail = " Each eBay listing shows that item's own photos and condition."
+    elif us_picture(key):                       # nothing on the shelf: the real stamp, from the National Postal Museum
+        out += (f'  <div class="item">\n    <div class="item-stamp perf edged"><div class="frame"><span class="ph">'
+                f'<img src="{us_picture(key)}" alt="Scott #{esc(n)}, {esc(f["issue"])}"></span></div></div>\n'
+                f'    <div class="buy">\n{h1}{key_line}      <a class="btn" href="/catalog/">Browse the full catalog</a>\n'
+                '      <p class="note">Picture: Smithsonian National Postal Museum (CC0). It is not an item for sale.</p>\n'
+                '    </div>\n  </div>\n')
+        tail = ""
     else:                                       # the facts lead; the words about the shelf come after them, below
         out += (f'  <div class="item solo">\n    <div class="buy">\n{h1}{key_line}'
                 '      <a class="btn" href="/catalog/">Browse the full catalog</a>\n    </div>\n  </div>\n')
@@ -1172,8 +1179,76 @@ def shelf_line(rows, meta):
 # Nothing new is claimed: every fact, story and title here already stands on an item page or an issue page under the
 # same rules (checked facts only, no price, no condition grade).
 RESEARCH_PAGE, RESEARCH_DATA = "research.html", os.path.join("assets", "research.json")
+# from Douglas's "Reference & Learning" bookmarks, dealer pages left out (website rule: dealer and marketplace pages stay out)
+NPM = "https://postalmuseum.si.edu/"
+RESEARCH_LINKS = [
+    ("National Postal Museum: about US stamps", NPM + "exhibition/about-us-stamps"),
+    ("Small Bank Note issues, 1890-1893", NPM + "exhibition/about-us-stamps-classic-period-1847-1893-american-bank-note-company-1879-1893/small-bank"),
+    ("Bureau period, 1894-1939", NPM + "exhibition/about-us-stamps/bureau-period-1894-1939"),
+    ("Design It! a stamp design lesson (PDF)", NPM + "sites/default/files/education/pdfs/design-it-lesson-1.pdf"),
+    ("American Philatelic Society", "https://stamps.org/"),
+    ("Free stamp album pages", "https://stamps.org/stamp-albums"),
+    ("Nondenominated stamps and their values (PDF)", "https://stamps.org/Portals/0/albums/Nondenominated.pdf"),
+    ("US Scott-listed revenue stamps, an overview", "http://www.rdhinstl.com/revs.htm"),
+    ("Mailin' It!, the USPS podcast", "https://usps-mailin-it.simplecast.com/"),
+    ("The Symbolism of Postage Stamps (JSTOR)", "https://www.jstor.org/stable/260594"),
+]
 RESEARCH_TRIES = ["Lindbergh", "C10", "Columbian", "airmail", "1869", "revenue", "first flight", "Washington"]
 RESEARCH_FACTS = ("purpose", "issued", "first_day", "face", "color", "design", "designer", "printing", "perf", "format")
+
+
+# ---- every US stamp (Douglas 2026-12-22: "researchable information on every US Stamp"; our own photo where the stamp is on
+# the shelf, a picture of the real stamp where it is not). data/us_stamps.csv and images/us/ come from the National Postal
+# Museum's CC0 records (tools/us_stamps.py); data/issue_facts.csv adds the numbers we have checked ourselves. A number in
+# neither is left out: nothing about a stamp is filled in from memory.
+US_DATA, US_PICS = os.path.join("assets", "us_stamps.json"), "images/us"
+US_TITLE = re.compile(r"Scott\s*#\s*([A-Z]{0,4}[1-9]\d{0,3}[A-Za-z]?)\s*\(")
+
+
+def load_us():
+    """{Scott number: the museum's row}; empty when the file is missing."""
+    path = os.path.join(HERE, "data", "us_stamps.csv")
+    return {r["scott"]: r for r in read_csv(path) if scott_parts(r["scott"])} if os.path.exists(path) else {}
+
+
+def us_picture(key):
+    return f"/{US_PICS}/{key}.jpg" if os.path.exists(os.path.join(HERE, *US_PICS.split("/"), key + ".jpg")) else ""
+
+
+def us_shelf(rows, issues):
+    """{Scott number: its live listings, newest first}: the checked title map first, else the one number that leads the title."""
+    shelf = {}
+    for r in sorted(rows, key=lambda r: r["item"], reverse=True):
+        scotts = issues[1].get(r["title"])
+        if not scotts:
+            m = US_TITLE.match(r["title"])
+            scotts = [m.group(1).upper()] if m and r["title"].count("#") == 1 else []
+        for s in dict.fromkeys(scotts):
+            shelf.setdefault(s, []).append(r)
+    return shelf
+
+
+def us_data(rows, imgs, issues, us):
+    facts, shelf, labels, out = issues[0], us_shelf(rows, issues), dict(ISSUE_FIELDS), []
+    for k in issue_keys({**us, **facts}):
+        m, f = us.get(k, {}), facts.get(k, {})
+        mine = shelf.get(k, [])
+        e = {"k": scott_text(k), "n": m.get("name") or f.get("issue", ""), "y": f.get("issued") or m.get("year", "")}
+        if f:
+            e["u"] = issue_url(k)
+            e["f"] = [[labels[x], f[x]] for x in RESEARCH_FACTS if f.get(x)]
+        if m:
+            e["d"], e["m"] = m["note"], m["url"]
+        if mine:
+            e["s"] = [[r["item"], r["title"]] for r in mine[:4]]
+            e["c"] = len(mine)
+        own = next((r for r in mine if r["item"] in imgs), None)
+        if own:
+            e["p"], e["own"] = "/" + card_img(own["item"], imgs), 1
+        elif us_picture(k):
+            e["p"] = us_picture(k)
+        out.append(e)
+    return out
 
 
 def research_data(rows, imgs, meta, issues, stories, about, keys, shelf):
@@ -1212,7 +1287,7 @@ def research_data(rows, imgs, meta, issues, stories, about, keys, shelf):
 RESEARCH_SCRIPT = r"""<script>
 (function () {
   var q = document.getElementById('q'), box = document.getElementById('results'), sum = document.getElementById('rsum');
-  var start = document.getElementById('rstart'), data = null, timer = 0;
+  var start = document.getElementById('rstart'), data = null, stamps = [], timer = 0;
   function norm(s) {
     return (' ' + String(s).toLowerCase().replace(/&/g, ' and ').replace(/air[\s-]*(mail|post)/g, 'airmail')
       .replace(/[^a-z0-9]+/g, ' ') + ' ');
@@ -1257,16 +1332,79 @@ RESEARCH_SCRIPT = r"""<script>
     s.appendChild(h); return s;
   }
   function link(href, text, cls) { var a = el('a', cls || '', text); a.href = href; return a; }
+  function stampCard(r, ws) {
+    var li = el('li', 'rcard uscard');
+    var fig = el('figure');
+    if (r.p) {
+      var im = el('img'); im.src = r.p; im.loading = 'lazy'; im.alt = 'Scott #' + r.k + (r.n ? ', ' + r.n : '');
+      if (r.own) { var own = link('/catalog/item/' + r.s[0][0] + '.html', ''); own.appendChild(im); fig.appendChild(own); } else fig.appendChild(im);
+      fig.appendChild(el('figcaption', '', r.own ? 'Our photo, on the shelf now' : 'National Postal Museum picture'));
+    } else fig.appendChild(el('figcaption', 'nopic', 'No free picture yet'));
+    li.appendChild(fig);
+    li.appendChild(el('p', 'rk', 'Scott #' + r.k + (r.y ? ' \u00b7 ' + r.y : '')));
+    var h = el('h3'); h.appendChild(marked(r.n || ('Scott #' + r.k), ws)); li.appendChild(h);
+    if (r.f) {
+      var dl = el('dl');
+      r.f.slice(0, 5).forEach(function (f) { dl.appendChild(el('dt', '', f[0])); var dd = el('dd'); dd.appendChild(marked(f[1], ws)); dl.appendChild(dd); });
+      li.appendChild(dl);
+    }
+    if (r.d) { var d = el('p'); d.appendChild(marked(excerpt(r.d, ws), ws)); li.appendChild(d); }
+    if (r.s) {
+      var shelf = el('div', 'onshelf');
+      shelf.appendChild(el('strong', '', 'On the shelf now'));
+      r.s.forEach(function (s) { shelf.appendChild(link('/catalog/item/' + s[0] + '.html', s[1])); });
+      li.appendChild(shelf);
+    }
+    var more = el('p', 'rmore');
+    var add = function (a) { if (more.childNodes.length) more.appendChild(document.createTextNode(' \u00b7 ')); more.appendChild(a); };
+    if (r.u) add(link(r.u, 'All the facts'));
+    if (r.m) { var m = link(r.m, 'Museum record'); m.target = '_blank'; m.rel = 'noopener'; add(m); }
+    li.appendChild(more);
+    return li;
+  }
+  function stampList(list, ws) {
+    var ul = el('ul', 'rlist uslist');
+    list.forEach(function (r) { ul.appendChild(stampCard(r, ws)); });
+    return ul;
+  }
+  var SETS = [['1-99', '', 1, 99], ['100-299', '', 100, 299], ['300-499', '', 300, 499], ['500-699', '', 500, 699],
+    ['700-999', '', 700, 999], ['1000-1499', '', 1000, 1499], ['1500-2499', '', 1500, 2499], ['2500 and up', '', 2500, 99999],
+    ['Airmail', 'C'], ['Revenue', 'R'], ['Official', 'O'], ['Newspaper', 'PR'], ['Postage due', 'J'], ['Others', null]];
+  function inSet(r, s) {
+    var m = /^([A-Z]*)(\d+)/.exec(r.k), p = m[1], n = +m[2];
+    if (s[1] === '') return !p && n >= s[2] && n <= s[3];
+    if (s[1] === 'R') return p.charAt(0) === 'R';
+    if (s[1] === null) return ['', 'C', 'O', 'PR', 'J'].indexOf(p) === -1 && p.charAt(0) !== 'R';
+    return p === s[1];
+  }
+  var open = '';
+  function browse() {
+    var s = el('section', 'rgroup'); s.id = 'r-all';
+    var h = el('h2', '', 'Every US stamp here'); h.appendChild(el('small', '', stamps.length + ' Scott numbers'));
+    s.appendChild(h);
+    var chips = el('ul', 'tries'), where = el('div');
+    SETS.forEach(function (set) {
+      var n = stamps.filter(function (r) { return inSet(r, set); });
+      if (!n.length) return;
+      var li = el('li'), b = el('button', 'chip', set[0] + ' (' + n.length + ')');
+      b.type = 'button';
+      b.setAttribute('aria-pressed', set[0] === open);
+      b.addEventListener('click', function () { open = set[0]; box.textContent = ''; browse(); });
+      li.appendChild(b); chips.appendChild(li);
+      if (set[0] === open) where.appendChild(stampList(n, []));
+    });
+    s.appendChild(chips); s.appendChild(where); box.appendChild(s);
+  }
   function render() {
     var ws = words(q.value);
     box.textContent = '';
     start.hidden = ws.length > 0;
-    if (!ws.length) { sum.textContent = ''; return; }
+    if (!ws.length) { sum.textContent = ''; browse(); return; }
     var rank = function (list) {
       return list.map(function (r) { return [score(r, ws), r]; }).filter(function (x) { return x[0]; })
         .sort(function (x, y) { return y[0] - x[0]; }).map(function (x) { return x[1]; });
     };
-    var iss = rank(data.issues), its = rank(data.items), sts = rank(data.stories);
+    var iss = rank(stamps), its = rank(data.items), sts = rank(data.stories);
     var shown = q.value.trim();
     sum.textContent = '';
     if (!iss.length && !its.length && !sts.length) {
@@ -1279,29 +1417,16 @@ RESEARCH_SCRIPT = r"""<script>
       none.appendChild(p); box.appendChild(none); return;
     }
     sum.appendChild(document.createTextNode('"' + shown + '": '));
-    [[iss, 'r-issues', ' stamp issue', 's'], [its, 'r-shelf', ' on our shelf', ''], [sts, 'r-stories', ' stor', 'ies', 'y']].forEach(function (g, i) {
+    [[iss, 'r-issues', ' US stamp', 's'], [its, 'r-shelf', ' on our shelf', ''], [sts, 'r-stories', ' stor', 'ies', 'y']].forEach(function (g, i) {
       if (!g[0].length) return;
       if (sum.childNodes.length > 1) sum.appendChild(document.createTextNode(' \u00b7 '));
       var word = g[4] ? (g[0].length === 1 ? g[2] + g[4] : g[2] + g[3]) : g[2] + (g[0].length === 1 ? '' : g[3]);
       sum.appendChild(link('#' + g[1], g[0].length + word));
     });
     if (iss.length) {
-      var s1 = group('r-issues', 'Stamp issues', iss.length, iss.length === 1 ? ' checked issue' : ' checked issues');
-      var ul = el('ul', 'rlist');
-      iss.slice(0, 24).forEach(function (r) {
-        var li = el('li', 'rcard');
-        li.appendChild(el('p', 'rk', 'Scott #' + r.k));
-        var h = el('h3'); var a = link(r.u, ''); a.appendChild(marked(r.n || ('Scott #' + r.k), ws)); h.appendChild(a); li.appendChild(h);
-        var dl = el('dl');
-        r.f.slice(0, 5).forEach(function (f) { dl.appendChild(el('dt', '', f[0])); var dd = el('dd'); dd.appendChild(marked(f[1], ws)); dl.appendChild(dd); });
-        li.appendChild(dl);
-        var more = el('p', 'rmore');
-        more.appendChild(link(r.u, 'All the facts for Scott #' + r.k));
-        if (r.l) more.appendChild(document.createTextNode(' \u00b7 ' + r.l + (r.l === 1 ? ' listing' : ' listings') + ' on our shelf'));
-        li.appendChild(more); ul.appendChild(li);
-      });
-      s1.appendChild(ul);
-      if (iss.length > 24) { var m1 = el('p', 'rall'); m1.appendChild(link('/catalog/issue/', 'See every checked issue by Scott number')); s1.appendChild(m1); }
+      var s1 = group('r-issues', 'US stamps', iss.length, iss.length === 1 ? ' Scott number' : ' Scott numbers');
+      s1.appendChild(stampList(iss.slice(0, 48), ws));
+      if (iss.length > 48) s1.appendChild(el('p', 'rall', 'Showing the best 48. Add a year, a value or a name to narrow it.'));
       box.appendChild(s1);
     }
     if (its.length) {
@@ -1343,6 +1468,10 @@ RESEARCH_SCRIPT = r"""<script>
         (r.s || []).map(function (k) { return byKey[k] ? byKey[k].a + byKey[k].b : ''; }).join('');
     });
     d.stories.forEach(function (r) { r.a = norm(r.h); r.b = norm(r.s + ' ' + r.t); });
+    stamps.forEach(function (r) {
+      r.a = norm('scott ' + r.k + ' ' + r.n);
+      r.b = norm(r.y + ' ' + (r.d || '') + ' ' + (r.f || []).map(function (f) { return f[1]; }).join(' '));
+    });
     data = d; render();
   }
   var params = new URLSearchParams(location.search);
@@ -1356,7 +1485,9 @@ RESEARCH_SCRIPT = r"""<script>
     }, 120);
   });
   document.getElementById('rform').addEventListener('submit', function (e) { e.preventDefault(); if (data) render(); });
-  fetch('/assets/research.json').then(function (r) { return r.json(); }).then(ready).catch(function () {
+  var get = function (u) { return fetch(u).then(function (r) { return r.json(); }); };
+  Promise.all([get('/assets/research.json'), get('/assets/us_stamps.json')]).then(function (x) {
+    stamps = x[1].stamps; ready(x[0]); }).catch(function () {
     sum.textContent = 'The research file did not load. Reload the page, or search the catalog instead.';
   });
 })();
@@ -1372,11 +1503,12 @@ def build_research(data):
                f"Look up a stamp by Scott number, year, subject, person or place: {ni} issues checked against the Scott catalog "
                f"or USPS, {ns} stamp stories with their sources, and every StampedeUSA listing.",
                f"{SITE}/{RESEARCH_PAGE}", OG_IMAGE, current="Research").replace("<body>\n", '<body class="own-search research">\n', 1)
+    links = "".join(f'<li><a href="{esc(u)}" target="_blank" rel="noopener">{esc(t)}</a></li>' for t, u in RESEARCH_LINKS)
     out += f"""  <section class="hero">
     <p class="eyebrow">Stamp research</p>
     <h1>Look it up.</h1>
-    <p class="lede">Type a Scott number, a year, a subject, a person or a place. One search reads our checked issue facts,
-      our stamp stories and every listing on the shelf today.</p>
+    <p class="lede">Type a Scott number, a year, a subject, a person or a place. One search reads our US stamp list, our
+      checked issue facts, our stamp stories and every listing on the shelf today.</p>
     <form class="find" id="rform" role="search" action="/research.html" method="get">
       <label for="q">Search stamps and stories</label>
       <div class="bar"><input id="q" name="q" type="search" placeholder="Try Lindbergh, C10, Columbian or 1869" autocomplete="off"><button type="submit">Search</button></div>
@@ -1385,6 +1517,11 @@ def build_research(data):
     <p class="rsum" id="rsum" aria-live="polite"></p>
   </section>
   <div id="results"></div>
+  <section class="rgroup" aria-labelledby="deeper-h"><h2 id="deeper-h">Keep researching</h2>
+    <ul class="facts">{links}</ul>
+    <p class="note">Stamp pictures without our own photo are CC0 images from the Smithsonian National Postal Museum. Numbers the
+      museum has not pictured, most of them newer issues, are not listed here yet.</p>
+  </section>
   <section class="rstart" id="rstart" aria-label="What this search reads">
     <div><b>{ni}</b><span>stamp issues, each checked against the Scott catalog or USPS. <a href="/catalog/{ISSUE_DIR}/">Browse them by Scott number</a>.</span></div>
     <div><b>{ns}</b><span>stamp stories, each naming the pages it was checked against.</span></div>
@@ -1460,6 +1597,9 @@ def main():
     replace_block(os.path.join(HERE, "index.html"), SHELF_START, SHELF_END, shelf_line(rows, meta), indent="    ")
     research = research_data(rows, imgs, meta, issues, stories, about, keys, shelf)
     write(os.path.join(HERE, RESEARCH_DATA), json.dumps(research, ensure_ascii=False, separators=(",", ":")) + "\n")
+    us = load_us()
+    write(os.path.join(HERE, US_DATA), json.dumps({"stamps": us_data(rows, imgs, issues, us)}, ensure_ascii=False,
+                                                  separators=(",", ":")) + "\n")
     write(os.path.join(HERE, RESEARCH_PAGE), build_research(research))
     sheet, sheet_faces = update_home_sheet(rows, imgs, avoid=set(newest))
     used = set(newest) | sheet_faces
