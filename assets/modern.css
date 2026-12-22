@@ -306,3 +306,12 @@ dialog.lightbox::backdrop { background: rgba(12,7,18,.93); }
 .banner .motion-toggle { position: absolute; right: 1rem; bottom: .6rem; z-index: 1; min-height: 1.75rem; padding: .25rem .8rem; border-radius: 999px;
   border: 1px solid rgba(255,255,255,.6); background: rgba(23,20,31,.6); color: #fff; font: inherit; font-size: .76rem; font-weight: 600; cursor: pointer; }
 .banner .motion-toggle:hover { background: rgba(23,20,31,.85); }
+/* every US stamp: research cards with a picture */
+.uslist { grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
+.uscard figure { margin: 0 0 .3rem; text-align: center; background: var(--well); border-radius: 10px; padding: .6rem; }
+.uscard img { max-width: 100%; height: 11rem; object-fit: contain; }
+.uscard figcaption { font-size: .75rem; color: var(--soft); }
+.uscard figcaption.nopic { height: 11rem; display: flex; align-items: center; justify-content: center; }
+.onshelf { display: flex; flex-direction: column; gap: .2rem; font-size: .9rem; border-top: 1px solid var(--rule); padding-top: .4rem; }
+button.chip { font: inherit; font-size: .9rem; cursor: pointer; color: var(--ink); background: var(--paper); border: 1px solid var(--rule); border-radius: 99px; padding: .3rem .8rem; }
+button.chip[aria-pressed="true"] { background: #4B006E; border-color: #4B006E; color: #fff; }
