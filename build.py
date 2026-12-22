@@ -160,7 +160,7 @@ SCOTT_KEY = re.compile(r"([A-Z]{0,4})([1-9]\d{0,3})([A-Z]?)", re.ASCII)
 # The Scott catalog writes a letter after the number small (a pane, block or variety: 1368 "a. Block of 4") unless the
 # number is a major number of its own. Each number here was read off the catalog page: 1338F on 2026-11-21. A new row
 # for a major number with a capital letter is added here in the same pull request.
-SCOTT_CAPITAL = {"1338F"}
+SCOTT_CAPITAL = {"1338F", "R155A"}
 
 
 def scott_parts(key):
@@ -186,6 +186,35 @@ def issue_keys(facts):
         prefix, number, suffix = scott_parts(key)
         return (prefix != "", prefix, number, suffix)
     return sorted((k for k in facts if scott_parts(k)), key=order)
+
+
+ABOUT_SCOTT = re.compile(r"Scott #([A-Za-z]{0,4}\d{1,4}[A-Za-z]?)")
+
+
+def about_titles(issues, about, rows):
+    """(facts, titles) with the listings added whose own checked fact list (data/about.csv) names a Scott number in a
+    row label ("Scott #R26c"). Such a listing joins the issue pages of the numbers that have checked facts, so a cover or
+    a lot is found from its stamp's page. A title the morning map already placed is left as it is. Only U.S. listings:
+    another country's Scott numbers are a different list, so a listing filed under a country, or whose fact list has a
+    Country row that is not the United States, is never matched."""
+    facts, titles = issues
+    out = dict(titles)
+    cats = {r["title"]: r["category"] for r in rows}
+    for title, a in about.items():
+        if title in out or title not in cats or cats[title] in COUNTRIES:
+            continue
+        pairs = json.loads(a["rows"]) if a.get("rows") else []
+        if any(label == "Country" and not value.startswith("United States") for label, value in pairs):
+            continue
+        keys = []
+        for label, _ in pairs:
+            m = ABOUT_SCOTT.fullmatch(label)
+            k = m.group(1).upper() if m else ""
+            if k in facts and scott_parts(k) and k not in keys:
+                keys.append(k)
+        if keys:
+            out[title] = keys
+    return facts, out
 
 
 def issue_shelf(rows, issues):
@@ -268,12 +297,20 @@ def load_about():
     return {r["title"]: r for r in read_csv(p)} if os.path.exists(p) else {}
 
 
-def about_box(title, about):
-    """The "About this issue" section from data/about.csv; "" when the title has no rows."""
+def about_box(title, about, issues=({}, {})):
+    """The "About this issue" section from data/about.csv; "" when the title has no rows. When every Scott number the
+    title is mapped to has an issue page, a closing line links to each (the listing keeps its own fact list, which can
+    say things an issue page cannot: a cover's date, what else is in a lot)."""
     a = about.get(title)
     rows = json.loads(a["rows"]) if a else []
     if not rows:
         return ""
+    facts, titles = issues
+    scotts = [s for s in dict.fromkeys(titles.get(title) or [])]
+    more = ""
+    if scotts and all(s in facts and issue_url(s) for s in scotts):
+        more = ('    <p class="note">More on ' + ("this issue" if len(scotts) == 1 else "these issues") + ": " + "; ".join(
+            f'<a href="{issue_url(s)}">Scott #{esc(scott_text(s))}, {esc(facts[s]["issue"])}</a>' for s in scotts) + ".</p>\n")
     lis = "".join(f"      <li><b>{esc(k)}</b><span>{esc(v)}</span></li>\n" for k, v in rows)
     said = ["Checked against the Scott catalog."] if a.get("catalog") else []
     urls = [u for u in a["sources"].split() if u.startswith(("https://", "http://"))]
@@ -282,7 +319,7 @@ def about_box(title, about):
             f'<a href="{esc(u)}">{esc(urlparse(u).netloc.removeprefix("www."))}</a>' for u in urls) + ".")
     said.append("The eBay listing shows this item's own photos and condition.")
     return (f'  <section class="about-issue" aria-labelledby="issue-h">\n    <h2 id="issue-h">About this issue</h2>\n'
-            f'    <ul class="facts">\n{lis}    </ul>\n    <p class="note">{" ".join(said)}</p>\n  </section>\n')
+            f'    <ul class="facts">\n{lis}    </ul>\n    <p class="note">{" ".join(said)}</p>\n{more}  </section>\n')
 
 
 def story_box(title, stories):
@@ -612,6 +649,44 @@ def build_index(rows, imgs, meta, numbers=0):
     return out
 
 
+# ---- The item photo opens large (Claude 2026-12-22; Douglas: "build all five suggestions", no. 3) ----
+# An "Enlarge photo" link follows the photo: a plain link to the photo's own file, so it works with no script. With
+# script, the link and the photo both open it in a dialog on the same page: fitted to the screen first, full size on a
+# second click. It is our own scan, the same file, never a new picture. The photo's own markup is unchanged.
+def zoomable(item, imgs, pic):
+    if item not in imgs:
+        return pic
+    return pic + f'<a class="zoom" href="/{esc(imgs[item])}">Enlarge photo</a>'
+
+
+ZOOM_SCRIPT = """<script>
+(function () {
+  var a = document.querySelector('.item-stamp a.zoom');
+  if (!a || !window.HTMLDialogElement) return;
+  var pic = a.parentNode.querySelector('.ph img');
+  var d = document.createElement('dialog'), img = document.createElement('img'), x = document.createElement('button');
+  d.className = 'lightbox';
+  d.setAttribute('aria-label', 'The photo, enlarged');
+  x.type = 'button'; x.className = 'lb-close'; x.textContent = 'Close';
+  img.alt = pic ? pic.alt : '';
+  d.appendChild(x); d.appendChild(img);
+  document.body.appendChild(d);
+  function show() { img.src = a.href; d.classList.remove('full'); d.showModal(); }
+  a.addEventListener('click', function (e) {
+    if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    show();
+  });
+  if (pic) { pic.style.cursor = 'zoom-in'; pic.addEventListener('click', show); }
+  d.addEventListener('close', function () { a.focus(); });
+  img.addEventListener('click', function () { d.classList.toggle('full'); });
+  x.addEventListener('click', function () { d.close(); });
+  d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
+})();
+</script>
+"""
+
+
 def build_item(r, rows_by_cat, imgs, issues=({}, {}), stories={}, about={}):
     item, title = r["item"], r["title"]
     fmt = FORMAT.get(r["format"], r["format"])
@@ -623,7 +698,7 @@ def build_item(r, rows_by_cat, imgs, issues=({}, {}), stories={}, about={}):
     out = head(f"{title} | StampedeUSA", desc, f"{SITE}/catalog/item/{item}.html", image)
     out += f"""  <p class="crumbs"><a href="/catalog/">Catalog</a> &rsaquo; <a href="/catalog/?cat={esc(slug(r['category']))}">{esc(r['category'])}</a></p>
   <div class="item">
-    <div class="item-stamp perf edged"><div class="frame">{picture(item, imgs, title, r['category'], ("ph", "tx"), main=True)}</div></div>
+    <div class="item-stamp perf edged"><div class="frame">{zoomable(item, imgs, picture(item, imgs, title, r['category'], ("ph", "tx"), main=True))}</div></div>
     <div class="buy">
       <h1>{esc(title)}</h1>
       <ul class="facts">
@@ -635,12 +710,13 @@ def build_item(r, rows_by_cat, imgs, issues=({}, {}), stories={}, about={}):
     </div>
   </div>
 """
-    out += (issue_box(title, issues) or about_box(title, about)) + story_box(title, stories)
+    out += (about_box(title, about, issues) or issue_box(title, issues)) + story_box(title, stories)
     if rel:
         out += '  <section class="related"><h2>More from ' + esc(r["category"]) + '</h2>\n  <ul class="stamps">\n'
         out += "\n".join("    " + card([x], imgs) for x in rel)
         out += "\n  </ul></section>\n"
-    out += f'  <p class="note"><a href="/catalog/">Back to the full catalog</a></p>\n' + FOOT + CF_BEACON + "</body>\n</html>\n"
+    out += (f'  <p class="note"><a href="/catalog/">Back to the full catalog</a></p>\n' + FOOT
+            + (ZOOM_SCRIPT if item in imgs else "") + CF_BEACON + "</body>\n</html>\n")
     return out
 
 
@@ -1364,8 +1440,11 @@ RESEARCH_SCRIPT = r"""<script>
 """
 
 
-def build_research(data):
-    """The research page: the search box, a few searches to try, what the page draws on, and the script above."""
+def build_research(data, guides=()):
+    """The research page: the search box, a few searches to try, what the page draws on, and the script above.
+    `guides` is [(address, name)] for the topic guides this build wrote."""
+    topics = ('  <p class="topics" id="topics">Or start with a topic: ' + ", ".join(
+        f'<a href="{guide_url(s)}">{esc(n)}</a>' for s, n in guides) + ".</p>\n") if guides else ""
     ni, nt, ns = len(data["issues"]), len(data["items"]), len(data["stories"])
     tries = "".join(f'<li><a href="/research.html?q={esc(t.replace(" ", "+"))}">{esc(t)}</a></li>' for t in RESEARCH_TRIES)
     out = head("Stamp research: search issues, stories and our shelf | StampedeUSA",
@@ -1384,7 +1463,7 @@ def build_research(data):
     <ul class="tries" aria-label="Searches to try"><li>Try:</li>{tries}</ul>
     <p class="rsum" id="rsum" aria-live="polite"></p>
   </section>
-  <div id="results"></div>
+{topics}  <div id="results"></div>
   <section class="rstart" id="rstart" aria-label="What this search reads">
     <div><b>{ni}</b><span>stamp issues, each checked against the Scott catalog or USPS. <a href="/catalog/{ISSUE_DIR}/">Browse them by Scott number</a>.</span></div>
     <div><b>{ns}</b><span>stamp stories, each naming the pages it was checked against.</span></div>
@@ -1394,6 +1473,125 @@ def build_research(data):
 """
     return out + FOOT + RESEARCH_SCRIPT + CF_BEACON + "</body>\n</html>\n"
 
+
+# ---- Topic guides (Claude 2026-12-22; Douglas: "build all five suggestions", no. 4) ----
+# /guides/<topic>.html: one stable page per topic that gathers what the site already holds on it: the checked issues,
+# the stories and the live listings. A guide claims nothing of its own: every fact on it is an issue page's fact, every
+# story is an item page's story, and its opening line only counts them. A topic with nothing to show gets no page.
+GUIDE_DIR = "guides"
+GUIDE_CARDS, GUIDE_STORIES = 12, 12
+AIRMAIL = re.compile(r"(?i)\bair ?mail\b")
+GUIDES = [   # (address, name, which listings, which Scott numbers by their own key and facts, where "see all" goes)
+    ("airmail", "Airmail stamps and covers",
+     lambda r: r["category"] in ("Air Mail", "First Flight") or bool(AIRMAIL.search(r["title"])),
+     lambda k, f: scott_parts(k)[0] in ("C", "CE"), "/research.html?q=airmail"),
+    ("columbian-exposition", "The Columbian Exposition issue",
+     lambda r: "columbian" in r["title"].lower(),
+     lambda k, f: "columbian" in f.get("issue", "").lower(), "/research.html?q=columbian"),
+    ("revenue-stamps", "Revenue stamps",
+     lambda r: r["category"] == "Revenues",
+     lambda k, f: scott_parts(k)[0].startswith("R"), "/catalog/?cat=revenues"),
+    ("first-flight-covers", "First flight covers",
+     lambda r: r["category"] == "First Flight" or "first flight" in r["title"].lower(),
+     lambda k, f: False, "/research.html?q=first+flight"),
+    ("postal-history", "Postal history and covers",
+     lambda r: r["category"] in COVER_CATS, lambda k, f: False, "/catalog/?kind=covers"),
+    ("sheets-and-panes", "Sheets and panes",
+     lambda r: "sheets" in kinds_of([r]), lambda k, f: False, "/catalog/?kind=sheets"),
+]
+
+
+def guide_url(slug_):
+    return f"/{GUIDE_DIR}/{slug_}.html"
+
+
+def guide_parts(g, rows, issues, stories, keys, shelf):
+    """(live listings newest first, Scott numbers in catalog order, stories) for one guide. A number belongs when its
+    own key or facts say so, or when one of the guide's listings is filed under it."""
+    _, _, pick_row, pick_key, _ = g
+    mine = [r for r in sorted(rows, key=lambda r: r["item"], reverse=True) if pick_row(r)]
+    items = {r["item"] for r in mine}
+    nums = [k for k in keys if pick_key(k, issues[0][k]) or any(r["item"] in items for r in shelf.get(k, []))]
+    told, seen = [], set()
+    for r in mine:
+        s = stories.get(r["title"])
+        if s and s["story"] not in seen:
+            seen.add(s["story"])
+            told.append((r, s))
+    return mine, nums, told
+
+
+def excerpt(text, limit=230):
+    """The opening of a story, cut at a word, for a card that links to the whole of it."""
+    if len(text) <= limit:
+        return text
+    return text[:limit].rsplit(" ", 1)[0].rstrip(",;:") + " ..."
+
+
+def counted(n, one, many=None):
+    return f"{n} {one if n == 1 else (many or one + 's')}"
+
+
+def build_guide(g, parts, imgs, issues, shelf, meta, others):
+    slug_, name, _, _, more = g
+    mine, nums, told = parts
+    facts = issues[0]
+    have = [w for w in (counted(len(nums), "checked stamp issue") if nums else "",
+                        counted(len(told), "story", "stories") if told else "",
+                        counted(len(mine), "listing") + " on our shelf today" if mine else "") if w]
+    shot = next((r for r in mine if r["item"] in imgs), None)
+    out = head(f"{name}: a StampedeUSA guide", f"{name}: {', '.join(have)}. Facts checked against the Scott catalog or "
+               "USPS, stories with their sources, and every listing opens on eBay.",
+               SITE + guide_url(slug_), imgs[shot["item"]] if shot else OG_IMAGE, current="Research")
+    out += (f'  <section class="hero">\n    <p class="crumbs"><a href="/research.html">Research</a> &rsaquo; '
+            f'<a href="/{GUIDE_DIR}/">Guides</a></p>\n    <h1>{esc(name)}</h1>\n'
+            f'    <p class="lede">Everything this site holds on the subject, in one place: {esc(", ".join(have))}. '
+            'Each fact names its source on its own page, and every listing opens on eBay, where the price, bids and '
+            f'photos are always current.</p>\n    <p class="asof">Listings as of {esc(meta.get("as_of", ""))}.</p>\n  </section>\n')
+    if mine:
+        out += ('  <section class="related" aria-labelledby="shelf-h"><h2 id="shelf-h">On the shelf now</h2>\n  <ul class="stamps">\n'
+                + "\n".join("    " + card([r], imgs) for r in mine[:GUIDE_CARDS]) + "\n  </ul>\n"
+                + (f'  <p class="note">Showing the {GUIDE_CARDS} newest of {len(mine)}. <a href="{more}">See them all</a>.</p>\n'
+                   if len(mine) > GUIDE_CARDS else "") + "  </section>\n")
+    if nums:
+        out += ('  <section class="related" aria-labelledby="issues-h"><h2 id="issues-h">Checked issues</h2>\n  <ul class="numbers">\n')
+        for k in nums:
+            f, c = facts[k], len(shelf.get(k, []))
+            out += (f'    <li><a href="{issue_url(k)}">Scott #{esc(scott_text(k))}</a><span class="what">{esc(f["issue"])} &middot; '
+                    f'{esc(f["issued"])} &middot; {esc(f["face"])}</span>'
+                    + (f'<span class="on">{c} listing{"" if c == 1 else "s"}</span>' if c else "") + "</li>\n")
+        out += ('  </ul>\n  <p class="note">Names and dates checked against the Scott catalog or USPS; each issue\'s page '
+                "names its source.</p></section>\n")
+    if told:
+        out += '  <section class="related" aria-labelledby="stories-h"><h2 id="stories-h">Stories</h2>\n  <ul class="gstories">\n'
+        for r, s in told[:GUIDE_STORIES]:
+            out += (f'    <li><h3>{esc(s["headline"])}</h3><p>{esc(excerpt(s["story"]))}</p>'
+                    f'<p class="note"><a href="/catalog/item/{esc(r["item"])}.html#story-h" aria-label="Read the story with its '
+                    f'stamp and sources: {esc(s["headline"])}">Read it with the stamp, and its sources</a></p></li>\n')
+        out += "  </ul>\n" + (f'  <p class="note">{GUIDE_STORIES} of {len(told)} stories shown; each listing\'s page carries its own.</p>\n'
+                              if len(told) > GUIDE_STORIES else "") + "  </section>\n"
+    out += ('  <nav class="pager" aria-label="More guides">'
+            + "".join(f'<a href="{guide_url(s)}">{esc(n)}</a>' for s, n in others if s != slug_)
+            + f'</nav>\n  <p class="note"><a href="/{GUIDE_DIR}/">All guides</a> &middot; <a href="/research.html">Search everything</a></p>\n')
+    return out + FOOT + CF_BEACON + "</body>\n</html>\n"
+
+
+def build_guide_index(made, meta):
+    """/guides/: every guide with what it holds today. `made` is [(guide, parts)] for the guides that have a page."""
+    out = head("Stamp guides by topic | StampedeUSA", f"{len(made)} topic guides to our checked stamp issues, stories "
+               "and listings: " + ", ".join(g[1] for g, _ in made) + ".", f"{SITE}/{GUIDE_DIR}/", OG_IMAGE, current="Research")
+    out += ('  <section class="hero">\n    <p class="crumbs"><a href="/research.html">Research</a> &rsaquo; Guides</p>\n'
+            '    <h1>Start with a topic.</h1>\n    <p class="lede">Each guide gathers the checked issues, the stories and the '
+            'listings this site holds on one subject. Nothing is added: every fact names its source on its own page.</p>\n'
+            f'    <p class="asof">Listings as of {esc(meta.get("as_of", ""))}.</p>\n  </section>\n'
+            '  <section class="related" aria-label="Guides">\n  <ul class="numbers guides">\n')
+    for g, (mine, nums, told) in made:
+        said = " &middot; ".join(w for w in (counted(len(nums), "issue") if nums else "",
+                                             counted(len(told), "story", "stories") if told else "") if w)
+        out += (f'    <li><a href="{guide_url(g[0])}">{esc(g[1])}</a><span class="what">{said}</span>'
+                + (f'<span class="on">{counted(len(mine), "listing")}</span>' if mine else "") + "</li>\n")
+    out += "  </ul></section>\n"
+    return out + FOOT + CF_BEACON + "</body>\n</html>\n"
 
 
 def main():
@@ -1433,7 +1631,7 @@ def main():
     by_cat = {}
     for r in rows:
         by_cat.setdefault(r["category"], []).append(r)
-    issues = load_issues()
+    issues = about_titles(load_issues(), load_about(), rows)
     # the issue pages: one per checked Scott number, listed or not, so their addresses never depend on the day's listings
     keys, shelf = issue_keys(issues[0]), issue_shelf(rows, issues)
     write(os.path.join(out_dir, "index.html"), build_index(rows, imgs, meta, len(keys)))
@@ -1449,7 +1647,17 @@ def main():
     for k in keys:
         write(os.path.join(out_dir, ISSUE_DIR, f"scott-{k.lower()}.html"), build_issue(k, keys, issues[0], shelf, imgs, meta))
     issue_urls = ([f"{SITE}/catalog/{ISSUE_DIR}/"] + [SITE + issue_url(k) for k in keys]) if keys else []
-    urls = [f"{SITE}/{p}" if p != "index.html" else f"{SITE}/" for p in PAGES + SITEMAP_EXTRA] + [f"{SITE}/catalog/"] + \
+    guide_dir = os.path.join(HERE, GUIDE_DIR)
+    if os.path.isdir(guide_dir):
+        shutil.rmtree(guide_dir)           # a topic that has emptied must not keep yesterday's page
+    made = [(g, parts) for g, parts in ((g, guide_parts(g, rows, issues, stories, keys, shelf)) for g in GUIDES) if any(parts)]
+    guides = [(g[0], g[1]) for g, _ in made]
+    for g, parts in made:
+        write(os.path.join(guide_dir, f"{g[0]}.html"), build_guide(g, parts, imgs, issues, shelf, meta, guides))
+    if made:
+        write(os.path.join(guide_dir, "index.html"), build_guide_index(made, meta))
+    guide_urls = ([f"{SITE}/{GUIDE_DIR}/"] + [SITE + guide_url(s) for s, _ in guides]) if made else []
+    urls = [f"{SITE}/{p}" if p != "index.html" else f"{SITE}/" for p in PAGES + SITEMAP_EXTRA] + guide_urls + [f"{SITE}/catalog/"] + \
            issue_urls + [f"{SITE}/catalog/item/{r['item']}.html" for r in rows]
     sm = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
     sm += "".join(f"  <url><loc>{esc(u)}</loc><lastmod>{lastmod}</lastmod></url>\n" for u in urls) + "</urlset>\n"
@@ -1460,7 +1668,7 @@ def main():
     replace_block(os.path.join(HERE, "index.html"), SHELF_START, SHELF_END, shelf_line(rows, meta), indent="    ")
     research = research_data(rows, imgs, meta, issues, stories, about, keys, shelf)
     write(os.path.join(HERE, RESEARCH_DATA), json.dumps(research, ensure_ascii=False, separators=(",", ":")) + "\n")
-    write(os.path.join(HERE, RESEARCH_PAGE), build_research(research))
+    write(os.path.join(HERE, RESEARCH_PAGE), build_research(research, guides))
     sheet, sheet_faces = update_home_sheet(rows, imgs, avoid=set(newest))
     used = set(newest) | sheet_faces
     tiles, about_faces = about_tiles(rows, imgs, avoid=used)
@@ -1481,7 +1689,7 @@ def main():
           f"about tiles {len(tiles)}, feedback fresh {len(fresh)}, sale markdowns {len(marked)}, "
           f"sale ending soonest {len(soon)} (clock {now:%Y-%m-%dT%H:%M:%SZ}), as of {lastmod}, "
           f"issue pages {len(keys)} ({sum(1 for k in keys if shelf.get(k))} with a listing), "
-          f"moved pages {len(targets)} (of {len(moved)} recorded)")
+          f"moved pages {len(targets)} (of {len(moved)} recorded), guides {len(made)}")
 
 
 if __name__ == "__main__":

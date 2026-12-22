@@ -261,3 +261,48 @@ mark { background: #FBE9A9; color: #17141F; border-radius: 3px; padding: 0 .12em
 .rstart > div { background: var(--well); border-radius: 14px; padding: 1.2rem 1.3rem; }
 .rstart b { display: block; font-size: 1.9rem; font-weight: 750; letter-spacing: -.02em; color: var(--link); line-height: 1.1; }
 .rstart span { font-size: .92rem; color: var(--soft); }
+
+/* ---------- 2026-12-22, the five: phone store strip, photo zoom, guides, banner motion ---------- */
+/* phones: our eBay store sits above the search, on the first screen (the store card follows further down) */
+.storestrip { display: none; }
+@media (max-width: 43.99rem) {
+  .storestrip { display: flex; align-items: center; gap: .75rem; margin: 0 0 1.1rem; padding: .5rem 1rem .5rem .5rem; min-height: 3.5rem;
+    background: #fff; color: #17141F; border-radius: 999px; text-decoration: none; box-shadow: 0 10px 30px rgba(0,0,0,.28); }
+  .storestrip img { width: 2.6rem; height: 2.6rem; border-radius: 50%; object-fit: cover; flex: 0 0 auto; }
+  .storestrip span { display: grid; line-height: 1.2; min-width: 0; }
+  .storestrip b { font-weight: 750; font-size: 1rem; color: #4B006E; }
+  .storestrip small { font-size: .74rem; color: #5A556B; overflow-wrap: anywhere; }
+  .storestrip::after { content: "\203A"; margin-left: auto; font-size: 1.6rem; line-height: 1; color: #4B006E; }
+  .banner .lede { margin-bottom: 1.1rem; }
+}
+/* the item photo opens large: a plain link to the scan, shown in a dialog when the browser has one */
+.item-stamp .frame { position: relative; }
+.item-stamp a.zoom { position: absolute; right: .7rem; bottom: .7rem; display: inline-flex; align-items: center; min-height: 2rem;
+  padding: .3rem .85rem; border-radius: 999px; font-family: var(--sans); font-size: .8rem; font-weight: 650; text-decoration: none;
+  color: #fff; background: rgba(23,20,31,.82); cursor: zoom-in; }
+.item-stamp a.zoom:hover { background: #4B006E; }
+dialog.lightbox { border: 0; padding: 0; margin: 0; width: 100vw; height: 100vh; max-width: none; max-height: none; background: transparent; overflow: auto; }
+dialog.lightbox[open] { display: grid; place-items: center; }
+dialog.lightbox::backdrop { background: rgba(12,7,18,.93); }
+.lightbox img { display: block; width: auto; height: auto; max-width: 96vw; max-height: 92vh; background: #fff; border-radius: 6px; cursor: zoom-in; }
+.lightbox.full { place-items: start center; }
+.lightbox.full img { max-width: none; max-height: none; cursor: zoom-out; }
+.lb-close { position: fixed; top: .8rem; right: .8rem; z-index: 1; min-height: 2.75rem; padding: .5rem 1.1rem; border-radius: 999px;
+  border: 1.5px solid #fff; background: rgba(23,20,31,.85); color: #fff; font: inherit; font-weight: 650; cursor: pointer; }
+.lb-close:focus-visible { outline: 3px solid #E9B949; outline-offset: 2px; }
+/* topic guides */
+.topics { margin: 1.6rem 0 0; max-width: 34rem; font-size: .97rem; }
+.topics a { font-weight: 600; }
+.numbers.guides a { font-size: 1.1rem; }
+.gstories { list-style: none; margin: 1.2rem 0 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); }
+.gstories li { background: var(--well); border-radius: 16px; padding: 1.2rem 1.3rem 1rem; }
+.gstories h3 { font-family: var(--gothic); font-weight: 400; font-size: 1.6rem; line-height: 1.08; letter-spacing: .01em; margin: 0 0 .5rem; }
+.gstories p { margin: 0 0 .6rem; font-size: .97rem; }
+.gstories .note { margin: 0; }
+.pager a { display: inline-block; margin: 0 1rem .4rem 0; }
+/* Home banner: the storefront still gains a slow silent loop on wide screens, unless the visitor prefers no motion */
+.banner .banner-photo video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .9s ease; }
+.banner .banner-photo.moving video { opacity: 1; }
+.banner .motion-toggle { position: absolute; right: 1rem; bottom: .6rem; z-index: 1; min-height: 1.75rem; padding: .25rem .8rem; border-radius: 999px;
+  border: 1px solid rgba(255,255,255,.6); background: rgba(23,20,31,.6); color: #fff; font: inherit; font-size: .76rem; font-weight: 600; cursor: pointer; }
+.banner .motion-toggle:hover { background: rgba(23,20,31,.85); }

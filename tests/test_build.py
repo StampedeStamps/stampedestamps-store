@@ -1089,7 +1089,7 @@ class BuildTests(unittest.TestCase):
     def test_research_data_is_the_same_on_every_build(self):
         first = read("assets/research.json")
         rows_, imgs, meta = build.load()
-        issues = build.load_issues()
+        issues = build.about_titles(build.load_issues(), build.load_about(), rows_)   # as main() does (2026-12-22)
         again = build.research_data(rows_, imgs, meta, issues, build.load_stories(), build.load_about(),
                                     build.issue_keys(issues[0]), build.issue_shelf(rows_, issues))
         self.assertEqual(json.dumps(again, ensure_ascii=False, separators=(",", ":")) + "\n", first)
@@ -1135,11 +1135,15 @@ class BuildTests(unittest.TestCase):
 
     def test_item_pages_show_issue_facts_only_when_every_number_is_checked(self):
         facts, titles = build.load_issues()
+        about = build.load_about()
         shown = 0
         for r in self.rows:
             text = open(os.path.join(ROOT, "catalog", "item", f"{r['item']}.html"), encoding="utf-8").read()
             mapped = titles.get(r["title"]) or []
-            self.assertEqual('<section class="issue"' in text, bool(mapped) and all(s in facts for s in mapped), r["item"])
+            # 2026-12-22: a listing with its own checked fact list keeps that list (it links to the issue pages instead;
+            # tests/test_five.py); the issue box is for a listing that has none
+            own = bool(about.get(r["title"]) and json.loads(about[r["title"]]["rows"] or "[]"))
+            self.assertEqual('<section class="issue"' in text, bool(mapped) and all(s in facts for s in mapped) and not own, r["item"])
             if '<section class="issue"' not in text:
                 continue
             shown += 1

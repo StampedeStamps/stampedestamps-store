@@ -408,9 +408,11 @@ class IssuePagesBuiltTests(unittest.TestCase):
         if main_tests is None or not hasattr(main_tests.BuildTests, "started"):
             env = {k: v for k, v in os.environ.items() if k != "STORE_BUILD_NOW"}
             subprocess.run([sys.executable, os.path.join(ROOT, "build.py")], check=True, capture_output=True, env=env)
-        cls.facts, cls.titles = build.load_issues()
         with open(os.path.join(ROOT, "data", "listings.csv"), encoding="utf-8-sig", newline="") as f:
             cls.rows = list(csv.DictReader(f))
+        # as main() does since 2026-12-22: the morning title map, plus the U.S. listings whose own checked fact list
+        # names a Scott number (build.about_titles; its own rule is tested in tests/test_five.py)
+        cls.facts, cls.titles = build.about_titles(build.load_issues(), build.load_about(), cls.rows)
         cls.keys = sorted((k for k in cls.facts if WELL_FORMED.fullmatch(k)), key=catalog_order)
         cls.dir = os.path.join(ROOT, "catalog", "issue")
 
