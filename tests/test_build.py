@@ -998,6 +998,23 @@ class BuildTests(unittest.TestCase):
                 self.assertRegex(t, r"\n\s*" + re.escape(sel) + r" \{[^}]*max-width: 50ch;", f"{name} {sel}")
         self.assertIn('<p class="verse">Combine wins, shipping drops too,<br>follow us &mdash; fresh finds for you.<br>', read("about.html"))
 
+    def test_stories_are_sourced_and_shown(self):
+        # Douglas 2026-12-22: each item has a story. Every story names the pages it was checked against, never a
+        # dealer's or a marketplace's, and carries no "$", value talk or condition grade.
+        stories = build.load_stories()
+        self.assertGreater(len(stories), 0)
+        banned = re.compile(r"(?i)\$|\b(?:price[ds]?|values?|valued|worth|rare|scarce|invest\w*|mnh|hinged|hinge|"
+                            r"centering|centered|gum|grade[ds]?|superb|xf|vf|premium)\b")
+        shops = re.compile(r"(?i)^https://[^/]*(?:ebay|hipstamp|mysticstamp|amazon|etsy|delcampe)\.")
+        for t, s in stories.items():
+            urls = s["sources"].split()
+            self.assertTrue(s["headline"] and urls, t)
+            self.assertTrue(all(u.startswith(("https://", "http://www.uspostalbulletins.com/")) and not shops.match(u) for u in urls), f"{t}: {urls}")
+            self.assertIsNone(banned.search(s["headline"] + " " + s["story"]), t)
+        for r in self.rows:
+            with open(os.path.join(ROOT, "catalog", "item", f"{r['item']}.html"), encoding="utf-8") as f:
+                self.assertEqual('<section class="story"' in f.read(), r["title"] in stories, r["item"])
+
     def test_issue_facts_are_checked_facts_only(self):
         # Douglas 2026-10-17, "Checked facts only": every row names the authority that checked it; no dollar sign
         # (a dollar face value is spelled out), no condition grade, no value talk
