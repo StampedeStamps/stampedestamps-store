@@ -157,7 +157,7 @@
     var more = el('p', 'rmore');
     var add = function (a) { if (more.childNodes.length) more.appendChild(document.createTextNode(' \u00b7 ')); more.appendChild(a); };
     if (r.u) add(link(r.u, 'All the facts'));
-    if (r.m) { var m = link(r.m, /wikimedia/.test(r.m) ? 'Picture source' : 'Museum record'); m.target = '_blank'; m.rel = 'noopener'; add(m); }
+    if (r.m) { var m = link(r.m, /wikimedia/.test(r.m) ? 'Picture source' : /usps\\.com/.test(r.m) ? 'USPS page' : 'Museum record'); m.target = '_blank'; m.rel = 'noopener'; add(m); }
     li.appendChild(more);
     return li;
   }

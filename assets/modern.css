@@ -315,3 +315,6 @@ dialog.lightbox::backdrop { background: rgba(12,7,18,.93); }
 .onshelf { display: flex; flex-direction: column; gap: .2rem; font-size: .9rem; border-top: 1px solid var(--rule); padding-top: .4rem; }
 button.chip { font: inherit; font-size: .9rem; cursor: pointer; color: var(--ink); background: var(--paper); border: 1px solid var(--rule); border-radius: 99px; padding: .3rem .8rem; }
 button.chip[aria-pressed="true"] { background: #4B006E; border-color: #4B006E; color: #fff; }
+.refpic{margin:0 0 1rem;max-width:260px}
+.refpic img{max-width:100%;height:auto}
+.refpic figcaption{font-size:.8rem}
