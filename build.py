@@ -1149,7 +1149,11 @@ def build_issue(key, keys, facts, shelf, imgs, meta, us=None):
                 '      <a class="btn" href="/catalog/">Browse the full catalog</a>\n    </div>\n  </div>\n')
         tail = ""
     li = lambda label, text: f"      <li><b>{label}</b><span>{esc(text)}</span></li>\n"
-    out += ('  <section class="issue" aria-labelledby="issue-h">\n    <h2 id="issue-h">About this issue</h2>\n'
+    ref = ""
+    if mine and us_picture(key):                # a listing may be a cover: the stamp itself is always shown, credited
+        ref = (f'    <figure class="refpic"><img src="{us_picture(key)}" alt="The stamp: Scott #{esc(n)}, {esc(f["issue"])}" '
+               f'loading="lazy"><figcaption>{esc((us or {}).get(key, {}).get("credit", "Picture"))}.</figcaption></figure>\n')
+    out += ('  <section class="issue" aria-labelledby="issue-h">\n    <h2 id="issue-h">About this issue</h2>\n' + ref +
             '    <ul class="facts">\n' + "".join(li(label, f[k]) for k, label in ISSUE_FIELDS if f.get(k))
             + f'    </ul>\n    <p class="note">{issue_sources([f], tail)}</p>\n  </section>\n')
     if not mine:                                # said after the facts, so the page leads with what it knows
@@ -1297,6 +1301,9 @@ def load_us():
     return out
 
 
+US_NOT_STAMP = re.compile(r"\b(cover|fdc|first day|postcard|post card|folded letter)\b", re.I)
+
+
 def us_picture(key):
     return f"/{US_PICS}/{key}.jpg" if os.path.exists(os.path.join(HERE, *US_PICS.split("/"), key + ".jpg")) else ""
 
@@ -1328,11 +1335,11 @@ def us_data(rows, imgs, issues, us):
         if mine:
             e["s"] = [[r["item"], r["title"]] for r in mine[:4]]
             e["c"] = len(mine)
-        own = next((r for r in mine if r["item"] in imgs), None)
-        if own:
-            e["p"], e["own"] = "/" + card_img(own["item"], imgs), 1
-        elif us_picture(k):
+        own = next((r for r in mine if r["item"] in imgs and not US_NOT_STAMP.search(r["title"])), None)
+        if us_picture(k):                       # the stamp itself; what we have for sale is listed beside it
             e["p"] = us_picture(k)
+        elif own:
+            e["p"], e["own"] = "/" + card_img(own["item"], imgs), 1
         out.append(e)
     return out
 
@@ -1444,7 +1451,7 @@ RESEARCH_SCRIPT = r"""<script>
     var more = el('p', 'rmore');
     var add = function (a) { if (more.childNodes.length) more.appendChild(document.createTextNode(' \u00b7 ')); more.appendChild(a); };
     if (r.u) add(link(r.u, 'All the facts'));
-    if (r.m) { var m = link(r.m, /wikimedia/.test(r.m) ? 'Picture source' : 'Museum record'); m.target = '_blank'; m.rel = 'noopener'; add(m); }
+    if (r.m) { var m = link(r.m, /wikimedia/.test(r.m) ? 'Picture source' : /usps\\.com/.test(r.m) ? 'USPS page' : 'Museum record'); m.target = '_blank'; m.rel = 'noopener'; add(m); }
     li.appendChild(more);
     return li;
   }
