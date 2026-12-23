@@ -1750,6 +1750,9 @@ def build_guide_index(made, meta):
 
 
 def main():
+    # the console on Windows is cp1252: a title with a character outside it must not stop the build
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     rows, imgs, meta = load()
     now = build_now()
     lastmod = meta.get("as_of", "")
