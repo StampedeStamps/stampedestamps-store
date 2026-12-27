@@ -13,8 +13,11 @@
   :root { --page: #15131A; --paper: #1F1C26; --well: #2A2633; --rule: #383343; --ink: #EFEBF5; --soft: #B9B2C6;
     --lift: 0 1px 2px rgba(0,0,0,.4), 0 10px 28px rgba(0,0,0,.45); }
 }
-html { scroll-behavior: smooth; }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+/* 2026-12-26 (site slips): no smooth scrolling. With it a Tab press starts a slow scroll, so a control still reads "off
+   screen" for a moment after it takes focus (audit C5: 'focus off screen' on every page that scrolls). Jumps are instant
+   instead. scroll-padding keeps a focused control from sitting under the sticky header. */
+html { scroll-padding-top: 1rem; }
+@media (min-width: 68rem) { html { scroll-padding-top: 5rem; } }
 body { background-image: none; font-family: var(--sans); font-size: 1rem; line-height: 1.6; overflow-x: clip;
   -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
 main { max-width: var(--wide); padding: 1.5rem 1.25rem 4rem; }
@@ -160,7 +163,9 @@ footer.selvage { background: var(--deep); margin-top: 0; }
 .banner .find input:focus-visible { outline: 3px solid #4B006E; outline-offset: -4px; border-radius: 999px; }
 .banner .find .bar:focus-within { outline: 3px solid var(--gold); outline-offset: 2px; }
 /* prose stays a readable width inside the wider page (design standard: 45 to 75 characters a line) */
-.frame > p, .hero p.lede { max-width: 36rem; }
+.frame > p { max-width: 32rem; }   /* 2026-12-26: was 36rem = 80-81 characters a line on Home and Shop (audit C3, limit 75) */
+/* 2026-12-26 (site slips): 34rem, not 36rem: at 1.08rem type a 36rem line held 77-78 characters (audit C3, limit 75) */
+.hero p.lede { max-width: 34rem; }
 .banner .find button { border-radius: 999px; background: #4B006E; border-color: #4B006E; color: #fff; padding: .7rem 1.5rem; }
 .banner .verse { color: rgba(255,255,255,.72); margin: 0; font-size: .95rem; }
 .banner :focus-visible { outline-color: var(--gold); }
@@ -219,7 +224,7 @@ ul.facts b { font-weight: 600; font-size: .9rem; }
 .story { background: var(--well); border-radius: 18px; padding: 1.6rem 1.6rem 1.2rem; }
 .story h2 { font-size: 1rem; font-family: var(--sans); font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--soft); }
 .story h3 { font-family: var(--gothic); font-weight: 400; font-size: 2.1rem; line-height: 1.05; margin: .5rem 0 0; letter-spacing: .01em; }
-.story p { font-size: 1.05rem; }
+.story p { font-size: 1.05rem; max-width: 33rem; }   /* 2026-12-26: 89 characters a line on item pages before (audit C3, limit 75) */
 .numbers a { font-family: var(--sans); font-weight: 650; font-size: 1rem; }
 .shelf .btn { font-size: .92rem; padding: .6rem 1rem; }
 .jump a, .pager a { font-weight: 600; text-decoration: none; }
@@ -291,7 +296,7 @@ dialog.lightbox::backdrop { background: rgba(12,7,18,.93); }
   border: 1.5px solid #fff; background: rgba(23,20,31,.85); color: #fff; font: inherit; font-weight: 650; cursor: pointer; }
 .lb-close:focus-visible { outline: 3px solid #E9B949; outline-offset: 2px; }
 /* topic guides */
-.topics { margin: 1.6rem 0 0; max-width: 34rem; font-size: .97rem; }
+.topics { margin: 1.6rem 0 0; max-width: 30rem; font-size: .97rem; }   /* 2026-12-26: was 34rem = 81 characters a line (audit C3) */
 .topics a { font-weight: 600; }
 .numbers.guides a { font-size: 1.1rem; }
 .gstories { list-style: none; margin: 1.2rem 0 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); }
@@ -318,3 +323,10 @@ button.chip[aria-pressed="true"] { background: #4B006E; border-color: #4B006E; c
 .refpic{margin:0 0 1rem;max-width:260px}
 .refpic img{max-width:100%;height:auto}
 .refpic figcaption{font-size:.8rem}
+
+/* 2026-12-26 (site slips): reduce motion means none. The redesign's own transitions (card shadows, image zoom, banner video
+   fade, button press) ran even with the visitor's reduce-motion setting on (audit C7: 20 on home, 12 on a guide, 6 on an
+   issue page). Last in the file so it wins every earlier rule, here and in catalog.css. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}
