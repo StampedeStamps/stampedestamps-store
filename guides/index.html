@@ -22,7 +22,7 @@
 <link rel="stylesheet" href="/assets/catalog.css">
 <link rel="stylesheet" href="/assets/modern.css">
 </head>
-<body>
+<body class="own-search research">
 <a class="skip" href="#main">Skip to the stamps</a>
 <header class="selvage">
   <div class="top">
@@ -51,6 +51,10 @@
     <p class="crumbs"><a href="/research.html">Research</a> &rsaquo; Guides</p>
     <h1>Start with a topic.</h1>
     <p class="lede">Each guide gathers the checked issues, the stories and the listings this site holds on one subject. Nothing is added: every fact names its source on its own page.</p>
+    <form class="find" role="search" action="/research.html" method="get">
+      <label for="q">Search stamps and stories</label>
+      <div class="bar"><input id="q" name="q" type="search" placeholder="Try Lindbergh, C10, Columbian or 1869" autocomplete="off"><button type="submit">Search</button></div>
+    </form>
     <p class="asof">Listings as of 2026-12-25.</p>
   </section>
   <section class="related" aria-label="Guides">

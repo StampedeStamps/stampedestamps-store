@@ -49,6 +49,10 @@ MOVED_CSV = os.path.join("data", "moved_items.csv")
 MOVED_MARK = '<meta name="stampede-moved-to"'
 FORMAT = {"FIXED_PRICE": "Buy It Now", "AUCTION": "Auction"}
 RELATED = 6
+# 2026-12-26 (site slips): an issue page lists 3 other issues, not 6. Each card photo is about 31 KB on a phone, and the
+# issue page with 6 of them weighed 531 KiB against the 500 KiB first-screen budget (audit C2, phone Lighthouse; 4 cards
+# still measured 502 KiB on the local copy, which has no compression).
+ISSUE_RELATED = 3
 # W2 (Claude 2026-10-17): cards show a small copy of each photo, made by the private photo step on OMEN (Pillow; this
 # build stays standard-library). The photo step turns itself on only when it finds this exact line, so keep its form.
 THUMB_DIR = "images/thumbs"
@@ -1172,13 +1176,13 @@ def build_issue(key, keys, facts, shelf, imgs, meta, us=None):
     # named above, and never the same listing twice (a lot is filed under every number it names)
     near, seen = [], {r["item"] for r in mine}
     for d in range(1, len(keys)):
-        if len(near) >= RELATED:
+        if len(near) >= ISSUE_RELATED:
             break
         for j in (i + d, i - d):
             k = keys[j] if 0 <= j < len(keys) else None
             r = (next((r for r in shelf.get(k, []) if r["item"] in imgs and r["item"] not in seen), None)
                  if k and k not in also else None)
-            if r and len(near) < RELATED:
+            if r and len(near) < ISSUE_RELATED:
                 near.append((j, k, r))
                 seen.add(r["item"])
     if near:
@@ -1687,6 +1691,15 @@ def counted(n, one, many=None):
     return f"{n} {one if n == 1 else (many or one + 's')}"
 
 
+# 2026-12-26 (site slips): the guide pages carry the same search form as the research page, in the first screen (audit A1: a
+# visitor who lands on a guide must see a search box without scrolling). The header's own small search is not in <main>.
+GUIDE_SEARCH = '''    <form class="find" role="search" action="/research.html" method="get">
+      <label for="q">Search stamps and stories</label>
+      <div class="bar"><input id="q" name="q" type="search" placeholder="Try Lindbergh, C10, Columbian or 1869" autocomplete="off"><button type="submit">Search</button></div>
+    </form>
+'''
+
+
 def build_guide(g, parts, imgs, issues, shelf, meta, others):
     slug_, name, _, _, more = g
     mine, nums, told = parts
@@ -1697,12 +1710,12 @@ def build_guide(g, parts, imgs, issues, shelf, meta, others):
     shot = next((r for r in mine if r["item"] in imgs), None)
     out = head(f"{name}: a StampedeUSA guide", f"{name}: {', '.join(have)}. Facts checked against the Scott catalog or "
                "USPS, stories with their sources, and every listing opens on eBay.",
-               SITE + guide_url(slug_), imgs[shot["item"]] if shot else OG_IMAGE, current="Research")
+               SITE + guide_url(slug_), imgs[shot["item"]] if shot else OG_IMAGE, current="Research").replace("<body>\n", '<body class="own-search research">\n', 1)
     out += (f'  <section class="hero">\n    <p class="crumbs"><a href="/research.html">Research</a> &rsaquo; '
             f'<a href="/{GUIDE_DIR}/">Guides</a></p>\n    <h1>{esc(name)}</h1>\n'
             f'    <p class="lede">Everything this site holds on the subject, in one place: {esc(", ".join(have))}. '
             'Each fact names its source on its own page, and every listing opens on eBay, where the price, bids and '
-            f'photos are always current.</p>\n    <p class="asof">Listings as of {esc(meta.get("as_of", ""))}.</p>\n  </section>\n')
+            f'photos are always current.</p>\n' + GUIDE_SEARCH + f'    <p class="asof">Listings as of {esc(meta.get("as_of", ""))}.</p>\n  </section>\n')
     if mine:
         out += ('  <section class="related" aria-labelledby="shelf-h"><h2 id="shelf-h">On the shelf now</h2>\n  <ul class="stamps">\n'
                 + "\n".join("    " + card([r], imgs) for r in mine[:GUIDE_CARDS]) + "\n  </ul>\n"
@@ -1734,11 +1747,11 @@ def build_guide(g, parts, imgs, issues, shelf, meta, others):
 def build_guide_index(made, meta):
     """/guides/: every guide with what it holds today. `made` is [(guide, parts)] for the guides that have a page."""
     out = head("Stamp guides by topic | StampedeUSA", f"{len(made)} topic guides to our checked stamp issues, stories "
-               "and listings: " + ", ".join(g[1] for g, _ in made) + ".", f"{SITE}/{GUIDE_DIR}/", OG_IMAGE, current="Research")
+               "and listings: " + ", ".join(g[1] for g, _ in made) + ".", f"{SITE}/{GUIDE_DIR}/", OG_IMAGE, current="Research").replace("<body>\n", '<body class="own-search research">\n', 1)
     out += ('  <section class="hero">\n    <p class="crumbs"><a href="/research.html">Research</a> &rsaquo; Guides</p>\n'
             '    <h1>Start with a topic.</h1>\n    <p class="lede">Each guide gathers the checked issues, the stories and the '
             'listings this site holds on one subject. Nothing is added: every fact names its source on its own page.</p>\n'
-            f'    <p class="asof">Listings as of {esc(meta.get("as_of", ""))}.</p>\n  </section>\n'
+            + GUIDE_SEARCH + f'    <p class="asof">Listings as of {esc(meta.get("as_of", ""))}.</p>\n  </section>\n'
             '  <section class="related" aria-label="Guides">\n  <ul class="numbers guides">\n')
     for g, (mine, nums, told) in made:
         said = " &middot; ".join(w for w in (counted(len(nums), "issue") if nums else "",

@@ -279,7 +279,8 @@ class IssuePageRuleTests(unittest.TestCase):
                  "9": [listing("900", "Nine")], "10": [listing("1000", "Ten")]}
         imgs = {i: f"images/catalog/{i}.jpg" for i in ("100", "300", "500", "600", "700", "900", "1000")}
         # for 5: 6 is its own issue, 4 has no photo, 8 would show the lot already shown for 7, 2 has no listing
-        self.assertEqual(self.nearby("5", keys, facts, shelf, imgs), ["1", "3", "7", "9", "10"])
+        # 2026-12-26 (site slips): at most build.ISSUE_RELATED (3) cards, the nearest first; this was 5 cards of up to 6
+        self.assertEqual(self.nearby("5", keys, facts, shelf, imgs), ["3", "7", "9"])
         page = build.build_issue("5", keys, facts, shelf, imgs, META)
         card = re.search(r'<li class="edged"><a class="card perf" href="/catalog/issue/scott-7\.html">.*?</li>', page).group(0)
         self.assertIn('<img src="/images/catalog/700.jpg" alt="Lot of 7 and 8" loading="lazy">', card)
@@ -290,17 +291,19 @@ class IssuePageRuleTests(unittest.TestCase):
         # a listing this page already shows is not shown again for a neighbor (8 shares the lot with 7)
         self.assertNotIn("7", self.nearby("8", keys, facts, shelf, imgs))
 
-    def test_more_issues_on_the_shelf_stops_at_six_cards_the_nearest_ones(self):
+    def test_more_issues_on_the_shelf_stops_at_three_cards_the_nearest_ones(self):
+        # 2026-12-26 (site slips): was six cards; 3 keeps the phone page under the 500 KiB budget (build.ISSUE_RELATED)
+        self.assertEqual(build.ISSUE_RELATED, 3)
         keys = [str(n) for n in range(1, 21)]
         facts = {k: fact(k, issue=f"Issue {k}", issued=f"May {k}, 1950") for k in keys}
         shelf = {k: [listing(k + "00", f"Listing {k}")] for k in keys}
         imgs = {k + "00": f"images/catalog/{k}00.jpg" for k in keys}
-        self.assertEqual(self.nearby("10", keys, facts, shelf, imgs), ["7", "8", "9", "11", "12", "13"])
-        self.assertEqual(self.nearby("1", keys, facts, shelf, imgs), ["2", "3", "4", "5", "6", "7"])
+        self.assertEqual(self.nearby("10", keys, facts, shelf, imgs), ["9", "11", "12"])
+        self.assertEqual(self.nearby("1", keys, facts, shelf, imgs), ["2", "3", "4"])
         self.assertEqual(self.nearby("1", ["1"], {"1": facts["1"]}, shelf, imgs), [])        # no section when alone
-        # with nothing listed under 9 the sixth card is 14 (four steps on), and 6 (also four steps away) is not a seventh
+        # with nothing listed under 9 the third card is 8 (two steps back), still ahead of 12 and 13
         del shelf["9"]
-        self.assertEqual(self.nearby("10", keys, facts, shelf, imgs), ["7", "8", "11", "12", "13", "14"])
+        self.assertEqual(self.nearby("10", keys, facts, shelf, imgs), ["8", "11", "12"])
 
     def test_the_pager_walks_every_page_in_catalog_order(self):
         keys = ["147", "1016", "C3"]
