@@ -282,7 +282,7 @@ mark { background: #FBE9A9; color: #17141F; border-radius: 3px; padding: 0 .12em
 }
 /* the item photo opens large: a plain link to the scan, shown in a dialog when the browser has one */
 .item-stamp .frame { position: relative; }
-.item-stamp a.zoom { position: absolute; right: .7rem; bottom: .7rem; display: inline-flex; align-items: center; min-height: 2rem;
+.item-stamp a.zoom { position: absolute; right: .7rem; top: .7rem; display: inline-flex; align-items: center; min-height: 2rem;
   padding: .3rem .85rem; border-radius: 999px; font-family: var(--sans); font-size: .8rem; font-weight: 650; text-decoration: none;
   color: #fff; background: rgba(23,20,31,.82); cursor: zoom-in; }
 .item-stamp a.zoom:hover { background: #4B006E; }
@@ -330,3 +330,11 @@ button.chip[aria-pressed="true"] { background: #4B006E; border-color: #4B006E; c
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
+
+/* 2026-12-29 (site slips): the catalog's photos load as the visitor nears them, not a screen and a half early, so the
+   first screen stays under 500 KB. Each photo well has a fixed height, so nothing shifts when one arrives. */
+#cards .ph { content-visibility: auto; }
+
+/* 2026-12-29 (site slips): the two columns end level, so this space lifts the Search button to about the store
+   card's button, and Tab moves across the banner without jumping back up the page. */
+@media (min-width: 44rem) { .banner .verse { margin-bottom: 2rem; } }

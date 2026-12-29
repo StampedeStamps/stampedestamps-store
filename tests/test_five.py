@@ -182,7 +182,8 @@ class FiveTests(unittest.TestCase):
         self.assertEqual(home.count("images/motion/storefront-motion.mp4"), 1)
         script = home[home.index("storefront-motion.mp4") - 2500:home.index("storefront-motion.mp4") + 300]
         for needed in ("(prefers-reduced-motion: reduce)", "(min-width: 44rem)", "saveData", "Pause motion", "Play motion",
-                       "v.muted = true", "addEventListener('load'"):
+                       "v.muted = true", "addEventListener('load'",
+                       "'pointermove', 'pointerdown', 'keydown', 'scroll', 'touchstart'"):
             self.assertIn(needed, script)
         self.assertIn('fetchpriority="high"', home[home.index('class="shot banner-photo"'):home.index("</div>", home.index('class="shot banner-photo"'))])
         self.assertIn(".banner .motion-toggle", self.css)
