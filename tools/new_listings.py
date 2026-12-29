@@ -1,6 +1,7 @@
 """Find listings with no story, fact box or photo, and add checked drafts for them.
 
-    python tools/new_listings.py find                 # JSON list of listings missing something
+    python tools/new_listings.py find                 # JSON list of listings missing something; stderr says what it
+                                                      # read and proves the check works (exit 1: do not believe it)
     python tools/new_listings.py check drafts.json    # lint only; exit 1 and write nothing if any draft fails
     python tools/new_listings.py apply drafts.json    # lint, then append to data/stories.csv and data/about.csv
     python tools/new_listings.py photo ITEM URL       # save an i.ebayimg.com photo and record it
@@ -10,6 +11,7 @@ drafts.json is a list of {"title", "headline", "story", "sources": [url], "about
 listing that already has that part. Standard library only; run python build.py after apply or photo.
 """
 import csv
+import datetime
 import io
 import json
 import os
@@ -33,9 +35,10 @@ def data(name):
     return os.path.join(HERE, "data", name)
 
 
-def find():
+def find(stories=None):
     listings, imgs = build.load()[:2]
-    issues, stories, about = build.load_issues(), build.load_stories(), build.load_about()
+    issues, about = build.load_issues(), build.load_about()
+    stories = build.load_stories() if stories is None else stories
     out, seen = [], set()
     for r in listings:
         title = r["title"]
@@ -51,6 +54,22 @@ def find():
         if need:
             out.append({"item": r["item"], "title": title, "category": r["category"], "url": r["ebay_url"], "need": need})
     return out
+
+
+def self_check(today=None):
+    """(ok, lines): what find() read, and proof that it can find. With every story hidden in memory it must name each
+    distinct title; an empty or unreadable listings file would otherwise look the same as nothing to do."""
+    listings, imgs, meta = build.load()
+    titles = {r["title"] for r in listings}
+    named = {r["title"] for r in find(stories={}) if "story" in r["need"]}
+    ok = bool(titles) and named == titles
+    as_of = meta.get("as_of") or "unknown"
+    lines = [f"READ: {len(listings)} listings, {sum(r['item'] in imgs for r in listings)} with a photo, report date {as_of}",
+             f"SELF-TEST {'PASS' if ok else 'FAIL'}: with every story hidden, {len(named)} of {len(titles)} titles named"]
+    yesterday = (today or datetime.date.today()) - datetime.timedelta(days=1)
+    if as_of < yesterday.isoformat() or as_of == "unknown":
+        lines.append(f"INPUT STALE: data/feed_meta.json is from {as_of}")
+    return ok, lines
 
 
 def allowed_source(url):
@@ -156,6 +175,9 @@ def photo(item, url, fetch=None):
 def main(argv):
     if argv[:1] == ["find"]:
         print(json.dumps(find(), indent=1))
+        ok, lines = self_check()
+        print("\n".join(lines), file=sys.stderr)
+        return 0 if ok else 1
     elif len(argv) == 2 and argv[0] in ("check", "apply"):
         with open(argv[1], encoding="utf-8-sig") as f:
             drafts = json.load(f)

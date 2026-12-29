@@ -1,4 +1,5 @@
 """tools/new_listings.py, on a throwaway copy of the build and its data."""
+import datetime
 import json
 import os
 import shutil
@@ -53,6 +54,34 @@ class NewListings(unittest.TestCase):
         self.assertEqual(self.run_tool("apply", draft=GOOD).returncode, 0)
         self.assertEqual(json.loads(self.run_tool("find").stdout)[0]["need"], ["photo"])
         self.assertNotIn(b"\r\n", self.read("stories.csv"))
+
+    def test_find_proves_itself_and_dates_its_data(self):
+        def meta(day):
+            with open(os.path.join(self.tmp, "data", "feed_meta.json"), "w") as f:
+                json.dump({"as_of": day.isoformat()}, f)
+        today = datetime.date.today()
+        meta(today)
+        done = self.run_tool("find")
+        self.assertEqual(done.returncode, 0)
+        self.assertIn("SELF-TEST PASS: with every story hidden, 1 of 1", done.stderr)
+        self.assertNotIn("INPUT STALE", done.stderr)
+        meta(today - datetime.timedelta(days=3))
+        self.assertIn("INPUT STALE", self.run_tool("find").stderr)
+
+    def test_find_fails_on_an_empty_listings_file(self):
+        with open(os.path.join(self.tmp, "data", "listings.csv"), "w", newline="\n") as f:
+            f.write("item,title,category,condition,format,ebay_url,ends\n")
+        done = self.run_tool("find")
+        self.assertEqual(json.loads(done.stdout), [])
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("SELF-TEST FAIL", done.stderr)
+
+    def test_find_fails_when_the_check_is_broken(self):
+        with open(os.path.join(self.tmp, "build.py"), "a", newline="\n") as f:
+            f.write("\n\ndef story_box(title, stories):\n    return 'always there'\n")
+        done = self.run_tool("find")
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("SELF-TEST FAIL", done.stderr)
 
     def test_bad_drafts_write_nothing(self):
         before = self.read("stories.csv"), self.read("about.csv")
