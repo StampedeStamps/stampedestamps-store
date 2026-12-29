@@ -53,6 +53,12 @@ class UsPictures(unittest.TestCase):
                 seen.setdefault(s["p"], []).append(s)
         self.assertEqual([s["k"] for g in seen.values() if len(g) > 1 for s in g if not s.get("grp")], [])
 
+    def test_the_names_file_holds_names_not_prices(self):
+        with open(os.path.join(ROOT, "data", "us_names.csv"), encoding="utf-8", newline="") as fh:
+            rows = list(csv.DictReader(fh))
+        self.assertEqual(len(rows), len({r["scott"] for r in rows}))
+        self.assertEqual([r["scott"] for r in rows if not r["name"] or re.search(r"\$?\d+\.\d\d$", r["name"])], [])
+
     def test_every_pictured_number_has_a_name(self):
         # 136 cards read "Scott #2513" twice and held nothing to research
         self.assertEqual([s["k"] for s in self.refs() if not s["n"]], [])
@@ -64,7 +70,7 @@ class UsPictures(unittest.TestCase):
         # rows written 1379a were silently dropped: the number pattern takes an upper-case suffix only
         listed = {s["k"].lower() for s in self.stamps}
         lost = []
-        for name in ("us_stamps.csv", "us_more.csv"):
+        for name in ("us_stamps.csv", "us_more.csv", "us_names.csv"):
             with open(os.path.join(ROOT, "data", name), encoding="utf-8", newline="") as fh:
                 lost += [r["scott"] for r in csv.DictReader(fh) if r["scott"].lower() not in listed]
         self.assertEqual(lost, [])
