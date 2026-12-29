@@ -26,7 +26,7 @@ page also depends on the clock (auctions that have ended drop off); STORE_BUILD_
 
     python build.py
 """
-import csv, datetime, html, json, os, re, shutil, sys
+import csv, datetime, hashlib, html, json, os, re, shutil, sys
 from urllib.parse import urlparse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -1296,6 +1296,8 @@ def load_us():
     for name in ("us_stamps.csv", "us_more.csv"):
         path = os.path.join(HERE, "data", name)
         for r in read_csv(path) if os.path.exists(path) else []:
+            # these files write 1379a as the catalog does; keys everywhere else are 1379A, and a row not re-keyed is lost
+            r["scott"] = re.sub(r"(?<=\d)[a-z]$", lambda x: x.group().upper(), r["scott"])
             if not scott_parts(r["scott"]):
                 continue
             if r["scott"] not in out:
@@ -1305,17 +1307,50 @@ def load_us():
     return out
 
 
+US_GROUP = re.compile(r"\b(lot|set|collection)\b|#\S+ [A-Z]*\d+[a-z]? ", re.I)
 US_NOT_STAMP = re.compile(r"\b(cover|fdc|first day|postcard|post card|folded letter)\b", re.I)
 
 
 def us_picture(key):
-    return f"/{US_PICS}/{key}.jpg" if os.path.exists(os.path.join(HERE, *US_PICS.split("/"), key + ".jpg")) else ""
+    """The picture's address, spelled as the file is on disk: GitHub Pages is case-sensitive, Windows is not."""
+    folder, want = os.path.join(HERE, *US_PICS.split("/")), (key + ".jpg").lower()
+    if not os.path.exists(os.path.join(folder, key + ".jpg")) and not os.path.exists(os.path.join(folder, want)):
+        return ""
+    name = next((f for f in os.listdir(folder) if f.lower() == want), "")
+    return f"/{US_PICS}/{name}" if name else ""
+
+
+def us_shared(entries):
+    """Mark each entry whose picture file is byte-for-byte also another number's (a pane or set picture): the page says so."""
+    photos = {}
+    for e in entries:
+        if e.get("own"):
+            photos.setdefault(e["p"], []).append(e)
+    for group in photos.values():
+        if len(group) > 1:
+            for e in group:
+                e["grp"] = 1
+    same = {}
+    for e in entries:
+        if e.get("p") and not e.get("own"):
+            with open(os.path.join(HERE, *e["p"].lstrip("/").split("/")), "rb") as fh:
+                same.setdefault(hashlib.sha1(fh.read()).hexdigest(), []).append(e)
+    for group in same.values():
+        if len(group) > 1:
+            keys = [e["k"] for e in group]
+            nums = [int(k) for k in keys if k.isdigit()]
+            run = len(nums) == len(keys) and len(keys) > 2 and max(nums) - min(nums) == len(nums) - 1
+            text = f"{min(nums)}\u2013{max(nums)}" if run else ", ".join(keys)
+            for e in group:
+                e["sh"] = text
 
 
 def us_shelf(rows, issues):
     """{Scott number: its live listings, newest first}: the checked title map first, else the one number that leads the title."""
     shelf = {}
     for r in sorted(rows, key=lambda r: r["item"], reverse=True):
+        if r["category"] == "Possessions":      # Philippines #423 and Ryukyu #15 are not US #423 and #15
+            continue
         scotts = issues[1].get(r["title"])
         if not scotts:
             m = US_TITLE.match(r["title"])
@@ -1344,7 +1379,10 @@ def us_data(rows, imgs, issues, us):
             e["p"] = us_picture(k)
         elif own:
             e["p"], e["own"] = "/" + card_img(own["item"], imgs), 1
+            if US_GROUP.search(own["title"]):
+                e["grp"] = 1                    # a photo of several stamps, not of this one alone
         out.append(e)
+    us_shared(out)
     return out
 
 
@@ -1435,7 +1473,9 @@ RESEARCH_SCRIPT = r"""<script>
     if (r.p) {
       var im = el('img'); im.src = r.p; im.loading = 'lazy'; im.alt = 'Scott #' + r.k + (r.n ? ', ' + r.n : '');
       if (r.own) { var own = link('/catalog/item/' + r.s[0][0] + '.html', ''); own.appendChild(im); fig.appendChild(own); } else fig.appendChild(im);
-      fig.appendChild(el('figcaption', '', r.own ? 'Our photo, on the shelf now' : (r.by || '')));
+      var by = r.grp ? 'Our photo of a group that includes this stamp' : r.own ? 'Our photo, on the shelf now' : (r.by || '');
+      if (r.sh) by = 'One picture for #' + r.sh + '. ' + by;
+      fig.appendChild(el('figcaption', '', by));
     } else fig.appendChild(el('figcaption', 'nopic', 'No free picture yet'));
     li.appendChild(fig);
     li.appendChild(el('p', 'rk', 'Scott #' + r.k + (r.y ? ' \u00b7 ' + r.y : '')));
@@ -1455,7 +1495,7 @@ RESEARCH_SCRIPT = r"""<script>
     var more = el('p', 'rmore');
     var add = function (a) { if (more.childNodes.length) more.appendChild(document.createTextNode(' \u00b7 ')); more.appendChild(a); };
     if (r.u) add(link(r.u, 'All the facts'));
-    if (r.m) { var m = link(r.m, /wikimedia/.test(r.m) ? 'Picture source' : /usps\\.com/.test(r.m) ? 'USPS page' : 'Museum record'); m.target = '_blank'; m.rel = 'noopener'; add(m); }
+    if (r.m) { var m = link(r.m, /wikimedia/.test(r.m) ? 'Picture source' : /(usps\.com|stampsforever\.com)\//.test(r.m) ? 'USPS page' : /postalmuseum/.test(r.m) ? 'Museum record' : 'Source'); m.target = '_blank'; m.rel = 'noopener'; add(m); }
     li.appendChild(more);
     return li;
   }
@@ -1477,7 +1517,7 @@ RESEARCH_SCRIPT = r"""<script>
   var open = '';
   function browse() {
     var s = el('section', 'rgroup'); s.id = 'r-all';
-    var h = el('h2', '', 'Every US stamp here'); h.appendChild(el('small', '', stamps.length + ' Scott numbers'));
+    var h = el('h2', '', 'US stamps listed here'); h.appendChild(el('small', '', stamps.length + ' Scott numbers, not yet every one'));
     s.appendChild(h);
     var chips = el('ul', 'tries'), where = el('div');
     SETS.forEach(function (set) {
@@ -1620,8 +1660,8 @@ def build_research(data, guides=()):
   <section class="rgroup" aria-labelledby="deeper-h"><h2 id="deeper-h">Keep researching</h2>
     <ul class="facts">{links}</ul>
     <p class="note">Each picture says where it came from: our own photos, the Smithsonian National Postal Museum (CC0) or a
-      public-domain file on Wikimedia Commons. Numbers with no picture we may use, most of them newer issues, are not all
-      listed here yet.</p>
+      public-domain file on Wikimedia Commons; USPS art is &copy; United States Postal Service. This list does not yet
+      hold every US stamp: many numbers, most of them from 2464 to 5946, are not on it, and some listed ones have no picture.</p>
   </section>
   <section class="rstart" id="rstart" aria-label="What this search reads">
     <div><b>{ni}</b><span>stamp issues, each checked against the Scott catalog or USPS. <a href="/catalog/{ISSUE_DIR}/">Browse them by Scott number</a>.</span></div>
