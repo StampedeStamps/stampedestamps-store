@@ -1293,7 +1293,7 @@ def load_us():
     """{Scott number: its row}: the museum's (data/us_stamps.csv), then data/us_more.csv for numbers it lacks (our own
     photos, and public-domain Wikimedia Commons files that state their Scott number). Empty when the files are missing."""
     out = {}
-    for name in ("us_stamps.csv", "us_more.csv"):
+    for name in ("us_stamps.csv", "us_more.csv", "us_names.csv"):  # us_names: number, name and date only, no picture
         path = os.path.join(HERE, "data", name)
         for r in read_csv(path) if os.path.exists(path) else []:
             # these files write 1379a as the catalog does; keys everywhere else are 1379A, and a row not re-keyed is lost
@@ -1301,7 +1301,10 @@ def load_us():
             if not scott_parts(r["scott"]):
                 continue
             if r["scott"] not in out:
-                out[r["scott"]] = {"note": "", "credit": "National Postal Museum picture", **r}
+                if name == "us_names.csv":
+                    out[r["scott"]] = {"note": "", "credit": "", "url": "", **r}
+                else:
+                    out[r["scott"]] = {"note": "", "credit": "National Postal Museum picture", **r}
             elif r.get("credit") and us_picture(r["scott"]):
                 out[r["scott"]]["credit"] = r["credit"]           # the museum has the record, the picture came from here
     return out
@@ -1505,7 +1508,9 @@ RESEARCH_SCRIPT = r"""<script>
     return ul;
   }
   var SETS = [['1-99', '', 1, 99], ['100-299', '', 100, 299], ['300-499', '', 300, 499], ['500-699', '', 500, 699],
-    ['700-999', '', 700, 999], ['1000-1499', '', 1000, 1499], ['1500-2499', '', 1500, 2499], ['2500 and up', '', 2500, 99999],
+    ['700-999', '', 700, 999], ['1000-1499', '', 1000, 1499], ['1500-1999', '', 1500, 1999], ['2000-2499', '', 2000, 2499],
+    ['2500-2999', '', 2500, 2999], ['3000-3499', '', 3000, 3499], ['3500-3999', '', 3500, 3999], ['4000-4499', '', 4000, 4499],
+    ['4500-4999', '', 4500, 4999], ['5000-5499', '', 5000, 5499], ['5500 and up', '', 5500, 99999],
     ['Airmail', 'C'], ['Revenue', 'R'], ['Official', 'O'], ['Newspaper', 'PR'], ['Postage due', 'J'], ['Others', null]];
   function inSet(r, s) {
     var m = /^([A-Z]*)(\d+)/.exec(r.k), p = m[1], n = +m[2];
@@ -1517,7 +1522,7 @@ RESEARCH_SCRIPT = r"""<script>
   var open = '';
   function browse() {
     var s = el('section', 'rgroup'); s.id = 'r-all';
-    var h = el('h2', '', 'US stamps listed here'); h.appendChild(el('small', '', stamps.length + ' Scott numbers, not yet every one'));
+    var h = el('h2', '', 'US stamps listed here'); h.appendChild(el('small', '', stamps.length + ' Scott numbers'));
     s.appendChild(h);
     var chips = el('ul', 'tries'), where = el('div');
     SETS.forEach(function (set) {
@@ -1660,8 +1665,8 @@ def build_research(data, guides=()):
   <section class="rgroup" aria-labelledby="deeper-h"><h2 id="deeper-h">Keep researching</h2>
     <ul class="facts">{links}</ul>
     <p class="note">Each picture says where it came from: our own photos, the Smithsonian National Postal Museum (CC0) or a
-      public-domain file on Wikimedia Commons; USPS art is &copy; United States Postal Service. This list does not yet
-      hold every US stamp: many numbers, most of them from 2464 to 5946, are not on it, and some listed ones have no picture.</p>
+      public-domain file on Wikimedia Commons; USPS art is &copy; United States Postal Service. Most numbers from the newer issues have a name and date but no picture yet, and a few hundred
+      numbers are not listed here: some the catalog skips, others are still to be added.</p>
   </section>
   <section class="rstart" id="rstart" aria-label="What this search reads">
     <div><b>{ni}</b><span>stamp issues, each checked against the Scott catalog or USPS. <a href="/catalog/{ISSUE_DIR}/">Browse them by Scott number</a>.</span></div>

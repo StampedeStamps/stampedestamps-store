@@ -64,8 +64,8 @@
   <section class="rgroup" aria-labelledby="deeper-h"><h2 id="deeper-h">Keep researching</h2>
     <ul class="facts"><li><a href="https://postalmuseum.si.edu/exhibition/about-us-stamps" target="_blank" rel="noopener">National Postal Museum: about US stamps</a></li><li><a href="https://postalmuseum.si.edu/exhibition/about-us-stamps-classic-period-1847-1893-american-bank-note-company-1879-1893/small-bank" target="_blank" rel="noopener">Small Bank Note issues, 1890-1893</a></li><li><a href="https://postalmuseum.si.edu/exhibition/about-us-stamps/bureau-period-1894-1939" target="_blank" rel="noopener">Bureau period, 1894-1939</a></li><li><a href="https://postalmuseum.si.edu/sites/default/files/education/pdfs/design-it-lesson-1.pdf" target="_blank" rel="noopener">Design It! a stamp design lesson (PDF)</a></li><li><a href="https://stamps.org/" target="_blank" rel="noopener">American Philatelic Society</a></li><li><a href="https://stamps.org/stamp-albums" target="_blank" rel="noopener">Free stamp album pages</a></li><li><a href="https://stamps.org/Portals/0/albums/Nondenominated.pdf" target="_blank" rel="noopener">Nondenominated stamps and their values (PDF)</a></li><li><a href="http://www.rdhinstl.com/revs.htm" target="_blank" rel="noopener">US Scott-listed revenue stamps, an overview</a></li><li><a href="https://usps-mailin-it.simplecast.com/" target="_blank" rel="noopener">Mailin&#x27; It!, the USPS podcast</a></li><li><a href="https://www.jstor.org/stable/260594" target="_blank" rel="noopener">The Symbolism of Postage Stamps (JSTOR)</a></li></ul>
     <p class="note">Each picture says where it came from: our own photos, the Smithsonian National Postal Museum (CC0) or a
-      public-domain file on Wikimedia Commons; USPS art is &copy; United States Postal Service. This list does not yet
-      hold every US stamp: many numbers, most of them from 2464 to 5946, are not on it, and some listed ones have no picture.</p>
+      public-domain file on Wikimedia Commons; USPS art is &copy; United States Postal Service. Most numbers from the newer issues have a name and date but no picture yet, and a few hundred
+      numbers are not listed here: some the catalog skips, others are still to be added.</p>
   </section>
   <section class="rstart" id="rstart" aria-label="What this search reads">
     <div><b>357</b><span>stamp issues, each checked against the Scott catalog or USPS. <a href="/catalog/issue/">Browse them by Scott number</a>.</span></div>
@@ -169,7 +169,9 @@
     return ul;
   }
   var SETS = [['1-99', '', 1, 99], ['100-299', '', 100, 299], ['300-499', '', 300, 499], ['500-699', '', 500, 699],
-    ['700-999', '', 700, 999], ['1000-1499', '', 1000, 1499], ['1500-2499', '', 1500, 2499], ['2500 and up', '', 2500, 99999],
+    ['700-999', '', 700, 999], ['1000-1499', '', 1000, 1499], ['1500-1999', '', 1500, 1999], ['2000-2499', '', 2000, 2499],
+    ['2500-2999', '', 2500, 2999], ['3000-3499', '', 3000, 3499], ['3500-3999', '', 3500, 3999], ['4000-4499', '', 4000, 4499],
+    ['4500-4999', '', 4500, 4999], ['5000-5499', '', 5000, 5499], ['5500 and up', '', 5500, 99999],
     ['Airmail', 'C'], ['Revenue', 'R'], ['Official', 'O'], ['Newspaper', 'PR'], ['Postage due', 'J'], ['Others', null]];
   function inSet(r, s) {
     var m = /^([A-Z]*)(\d+)/.exec(r.k), p = m[1], n = +m[2];
@@ -181,7 +183,7 @@
   var open = '';
   function browse() {
     var s = el('section', 'rgroup'); s.id = 'r-all';
-    var h = el('h2', '', 'US stamps listed here'); h.appendChild(el('small', '', stamps.length + ' Scott numbers, not yet every one'));
+    var h = el('h2', '', 'US stamps listed here'); h.appendChild(el('small', '', stamps.length + ' Scott numbers'));
     s.appendChild(h);
     var chips = el('ul', 'tries'), where = el('div');
     SETS.forEach(function (set) {
