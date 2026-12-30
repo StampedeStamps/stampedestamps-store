@@ -151,13 +151,13 @@ scott,name,year
 575,"1c Franklin, imperforate",1923
 576,"Harding, imperf","Apr 4, 1925"
 577,"2c Washington, imperforate",
-581,Franklin,"Oct 17, 1923"
+581,Franklin,"Apr 21, 1923"
 582,Harding,"Mar 19, 1925"
-583,Washington (booklet single),"Aug 27, 1926"
+583,"2c Washington, carmine, perf. 10","Apr 14, 1924"
 584,Lincoln,"Aug 1, 1925"
-585,Martha Washington,"Apr 4, 1925"
+585,Martha Washington,Mar 1925
 586,Roosevelt,"Apr 4, 1925"
-587,Garfield,"Apr 4, 1925"
+587,Garfield,Mar 1925
 588,McKinley,"May 29, 1926"
 589,Grant,"May 29, 1926"
 590,Jefferson,"May 29, 1926"
@@ -2069,7 +2069,7 @@ scott,name,year
 2881,"G, black","Dec 13, 1994"
 2882,"G, red","Dec 13, 1994"
 2883,"G, black","Dec 13, 1994"
-2884,"G, black","Dec 13, 1994"
+2884,"G, blue","Dec 13, 1994"
 2885,"G, red","Dec 13, 1994"
 2886,"G, gray, blue, light blue, red & black","Dec 13, 1994"
 2887,"G, black, blue & red","Dec 13, 1994"
@@ -2738,7 +2738,7 @@ scott,name,year
 3634,"Flag, self-adhesive booklet stamps","Jun 7, 2002"
 3635,"Flag, booklet stamp","Jun 7, 2002"
 3636,"Flag, booklet stamp","Jun 7, 2002"
-3637,"Flag, booklet stamp","Feb 4, 2002"
+3637,"Flag, booklet stamp","Feb 4, 2003"
 3638,Antique Toys coil stamps,"Jul 26, 2002"
 3639,Antique Toys coil stamps,"Jul 26, 2002"
 3640,Antique Toys coil stamps,"Jul 26, 2002"
@@ -2855,7 +2855,7 @@ scott,name,year
 3753,"Navajo Necklace, litho., microprinting at left",2003-14
 3754,Silver Coffeepot,2003-14
 3755,Chippendale Chair,2003-14
-3756,"Toleware, serpentine die cut 11 1/4x11 3/4",2003-14
+3756,"Toleware, serpentine die cut 11 1/4x11 3/4",2004
 3757,American Clock,2003-14
 3758,Tiffany Lamp Coil,2003-14
 3759,Silver Coffeepot Coil,2003-14
@@ -4986,3 +4986,29 @@ scott,name,year
 5944,Christmas (Ornaments and Flowers),"Sept 14, 2024"
 5945,Hanukkah,"Sept 19, 2024"
 5946,Kwanzaa,"Sept 25, 2024"
+282,"6c Garfield, lake",Dec. 1898
+320,"2c Washington, carmine, type I, imperforate","Oct. 2, 1906"
+375,"2c Washington, carmine","Nov. 23, 1910"
+498,"1c Washington, green, perf 11, unwatermarked",Mar. 1917
+499,"2c Washington, rose, type I, perf 11, unwatermarked",Mar. 1917
+512,"12c Franklin, claret brown, perf 11",May 1917
+518,"$1 Franklin, violet brown, perf 11",May 1917
+530,"3c Washington, purple, type IV, offset",June 1918
+538,"1c Washington, green, rotary press, perf 11x10",June 1919
+540,"2c Washington, carmine rose, type III, rotary press, perf 11x10","June 14, 1919"
+2594,"29c Flag, red denomination",1993-04-08
+3051,"20c Ring-necked Pheasant, booklet single",1998
+3138,"32c Bugs Bunny, special die-cut pane","May 22, 1997"
+3205,"32c Sylvester & Tweety, special die-cut pane",1998-04-27
+3432,"76c Hattie Caraway, die cut 11 1/2x11",2001-02-21
+3434,"83c Edna Ferber, 2003 date",2003
+3619,"23c George Washington, booklet single",2002-06-07
+3770,"(10c) Atlas Statue coil, 2003 date",2003
+3785,"(5c) Sea Coast coil, black 2003 date",2003
+3819,23c George Washington,2003
+3874,"(5c) Sea Coast coil, 2003 date",2004
+3875,"(5c) Sea Coast coil, 2004 date",2004-06-11
+3982,"39c Flag and Liberty coil, die cut 10 1/4",2006-04-08
+3983,"39c Flag and Liberty coil, die cut 8 1/2",2006-04-08
+5035,"(49c) Purple Heart, offset printing",2015
+610,"2c Harding, black","Sep 1, 1923"

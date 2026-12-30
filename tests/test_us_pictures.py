@@ -36,8 +36,15 @@ class UsPictures(unittest.TestCase):
     def test_a_picture_shared_by_several_numbers_says_so(self):
         same = {}
         for s in self.refs():
-            same.setdefault(sha1(os.path.join(PICS, s["p"].rsplit("/", 1)[1])), []).append(s)
+            if not s.get("like"):           # a borrowed design picture says so itself, below
+                same.setdefault(sha1(os.path.join(PICS, s["p"].rsplit("/", 1)[1])), []).append(s)
         self.assertEqual([s["k"] for g in same.values() if len(g) > 1 for s in g if not s.get("sh")], [])
+
+    def test_a_borrowed_design_picture_says_whose_and_how_it_differs(self):
+        page = {s["k"]: s for s in self.stamps}
+        borrowed = [s for s in self.stamps if s.get("like")]
+        self.assertEqual([s["k"] for s in borrowed if not s.get("diff") or page[s["like"]].get("like")
+                          or page[s["like"]].get("p") != s["p"]], [])
 
     def test_every_picture_has_been_looked_at(self):
         # a gum side, a condition report, a booklet cover and the 1936 Army stamp (as Scott #1936) were published unseen.

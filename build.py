@@ -1415,7 +1415,20 @@ def us_data(rows, imgs, issues, us):
                 e["grp"] = 1                    # a photo of several stamps, not of this one alone
         out.append(e)
     us_shared(out)
+    us_design(out)
     return out
+
+
+def us_design(entries):
+    """data/us_design.csv: a number with no picture of its own borrows one from a number of the same design, and says so."""
+    path = os.path.join(HERE, "data", "us_design.csv")
+    by_key = {e["k"].upper(): e for e in entries}
+    pictured = {k: e for k, e in by_key.items() if e.get("p") and not e.get("own")}
+    for r in read_csv(path) if os.path.exists(path) else []:
+        e, d = by_key.get(r["scott"].upper()), pictured.get(r["donor"].upper())
+        if e and d and (not e.get("p") or e.get("own") and e.get("grp")):
+            e.pop("own", None), e.pop("grp", None)
+            e.update(p=d["p"], by=d.get("by", ""), m=d.get("m", ""), like=d["k"], diff=r["differs"])
 
 
 def research_data(rows, imgs, meta, issues, stories, about, keys, shelf):
@@ -1507,6 +1520,7 @@ RESEARCH_SCRIPT = r"""<script>
       if (r.own) { var own = link('/catalog/item/' + r.s[0][0] + '.html', ''); own.appendChild(im); fig.appendChild(own); } else fig.appendChild(im);
       var by = r.grp ? 'Our photo of a group that includes this stamp' : r.own ? 'Our photo, on the shelf now' : (r.by || '');
       if (r.sh) by = 'One picture for #' + r.sh + '. ' + by;
+      if (r.like) by = 'Picture of #' + r.like + ', same design (this number differs: ' + r.diff + '). ' + by;
       fig.appendChild(el('figcaption', '', by));
     } else fig.appendChild(el('figcaption', 'nopic', 'No free picture yet'));
     li.appendChild(fig);
@@ -1694,7 +1708,7 @@ def build_research(data, guides=()):
   <section class="rgroup" aria-labelledby="deeper-h"><h2 id="deeper-h">Keep researching</h2>
     <ul class="facts">{links}</ul>
     <p class="note">Each picture says where it came from: our own photos, the Smithsonian National Postal Museum (CC0) or a
-      public-domain file on Wikimedia Commons; USPS art is &copy; United States Postal Service. Where a picture shows a whole set or pane, the card says so. Some numbers have no picture yet, and a few hundred
+      public-domain file on Wikimedia Commons; USPS art is &copy; United States Postal Service. Where a picture shows a whole set or pane, or a stamp of the same design under another number, the card says so. Some numbers have no picture yet, and a few hundred
       numbers are not listed here: some the catalog skips, others are still to be added.</p>
   </section>
   <section class="rstart" id="rstart" aria-label="What this search reads">
