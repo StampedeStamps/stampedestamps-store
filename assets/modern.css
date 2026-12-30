@@ -59,6 +59,13 @@ header.selvage .ebay-cta:hover { background: var(--purple); border-color: var(--
   .hfind input { width: 11rem; }
 }
 @media (min-width: 44rem) and (max-width: 67.99rem) { .hfind { margin: 0 0 .3rem auto; } }
+/* 2026-12-29: small laptops. Nine menu names, the search and the eBay button need 1,250 px in one row; below that the row
+   ran off the right edge (159 px at 1088). They take two rows, and the taller bar scrolls away instead of sticking. */
+@media (min-width: 68rem) and (max-width: 79.99rem) {
+  header.selvage { position: static; }
+  .top { flex-wrap: wrap; }
+  .hfind { margin: 0 0 .3rem auto; }
+}
 @media (max-width: 43.99rem) {
   .top { padding: .55rem 1rem .1rem; gap: .2rem 1rem; }
   .mark small { display: none; }

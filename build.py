@@ -35,7 +35,7 @@ STORE = "https://www.ebay.com/str/stampedeusa"
 PAGES = ["index.html", "shop.html", "sale.html", "about.html", "feedback.html"]
 # Hand-written pages the sitemap lists besides PAGES (the build does not rewrite them). Claude 2026-11-15: the Rhyme Book
 # page went live that evening and was in no sitemap.
-SITEMAP_EXTRA = ["rhyme-book.html", "research.html"]
+SITEMAP_EXTRA = ["rhyme-book.html", "research.html", "play.html"]
 # Relisted stamps keep their address working (Claude 2026-11-15, after the Search Console page-indexing report). eBay gives
 # a relisted stamp a NEW item number, so the old catalog address went 404 while Google still listed it: on 11-15, 114 of
 # the 223 item pages Google had indexed were ended listings, and 87 of those were the same title live again under one
@@ -439,6 +439,7 @@ def head(title, desc, canonical, image, current="Catalog"):
         <li><a href="/shop.html">Shop</a></li>
         <li><a href="/catalog/"{here('Catalog')}>Catalog</a></li>
         <li><a href="/research.html"{here('Research')}>Research</a></li>
+        <li><a href="/play.html"{here('Play')}>Play</a></li>
         <li><a href="/sale.html">Sale</a></li>
         <li><a href="/about.html">About</a></li>
         <li><a href="/feedback.html">Feedback</a></li>
@@ -1807,6 +1808,156 @@ def build_guide_index(made, meta):
     return out + FOOT + CF_BEACON + "</body>\n</html>\n"
 
 
+# ---- Play (Claude 2026-12-29; Douglas: "we are not happy with the static nature of our website ... make our website
+# special and interesting") ----
+# Home gets a moving line of stamps and one stamp with its story, both dealt fresh by each morning's build; /play.html
+# holds the Daily Five (guess the year) and the birth-year finder. Everything shown is what the site already says: a
+# listing's own title and photo, a story from data/stories.csv, a number, name and date from the US stamp list.
+PLAY_PAGE = "play.html"
+PLAY_DATA = "assets/play.json"
+YEARS_DATA = "assets/years.json"
+PLAY_CSS = '<link rel="stylesheet" href="/assets/play.css">\n<link rel="stylesheet" href="/assets/modern.css">'
+HERD_START, HERD_END = "<!-- STAMPEDE:START", "<!-- STAMPEDE:END -->"
+TODAY_START, TODAY_END = "<!-- TODAYS-STAMP:START", "<!-- TODAYS-STAMP:END -->"
+HERD_COUNT = 16
+# no cheerful card for these subjects: their stories stay on their own pages
+PLAY_SOMBER = re.compile(r"(?i)\b(reich|nazi|hitler|holocaust|slave\w*|murder\w*|massacre\w*|assassinat\w*|censor\w*)\b")
+# the year a title states about the piece itself: straight after its Scott number and condition, or first in the title
+PLAY_YEAR = re.compile(r"(?:Scott #[A-Z]*\d+[A-Za-z]? (?:\([A-Za-z]+\) )?)?((?:18|19|20)\d\d)(?![\d-]) ")
+ANY_YEAR = re.compile(r"(?<!\d)(?:18|19|20)\d\d(?!\d)")
+FULL_DATE = re.compile(r"(January|February|March|April|May|June|July|August|September|October|November|December) (\d{1,2}), (\d{4})")
+
+
+def play_year(title, headline, scotts, dates):
+    """The one year the Daily Five may ask about, or 0. The title must state it plainly and name no other year, the clue
+    must not give it away, and for a stamp that is not on a cover the stamp list must not date the number otherwise."""
+    m = PLAY_YEAR.match(title)
+    if not m or len(set(ANY_YEAR.findall(title))) != 1 or re.search(r"(?i)\blot\b|\bcollection\b", title) or re.search(r"\d{2}", headline):
+        return 0
+    if not COVER.search(title):
+        for s in scotts:
+            known = ANY_YEAR.findall(dates.get(s, ""))
+            if known and m.group(1) not in known:
+                return 0
+    return int(m.group(1))
+
+
+def play_pool(rows, imgs, stories, issues, us):
+    """Every photographed listing with a story, one per story, newest first."""
+    dates = {k: r["year"] for k, r in us.items()}
+    dates.update({k: f["issued"] for k, f in issues[0].items() if f.get("issued")})
+    pool, seen = [], set()
+    for r in sorted(rows, key=lambda r: r["item"], reverse=True):
+        s = stories.get(r["title"])
+        if not s or r["item"] not in imgs or s["story"] in seen or PLAY_SOMBER.search(f'{r["title"]} {s["headline"]} {s["story"]}'):
+            continue
+        seen.add(s["story"])
+        e = {"i": r["item"], "t": r["title"], "h": s["headline"], "s": excerpt(s["story"], 320), "p": card_img(r["item"], imgs)}
+        m = SCOTT.search(r["title"])
+        y = play_year(r["title"], s["headline"], issues[1].get(r["title"]) or ([m.group(1).upper()] if m else []), dates)
+        if y:
+            e["y"] = y
+        pool.append(e)
+    return pool
+
+
+def dealt(pool, day, what):
+    """The pool shuffled by the day: the same order all day, another tomorrow, hardly moved by one listing coming or going."""
+    return sorted(pool, key=lambda e: hashlib.sha256(f"{day}/{what}/{e['i']}".encode()).digest())
+
+
+def postmark(big, small):
+    wave = "".join(f'<path d="M{x} {y}q12-9 24 0t24 0 24 0 {w} 0"/>' for x, y, w in ((108, 28, 24), (110, 46, 22), (110, 64, 22), (108, 82, 24)))
+    return ('<svg class="pm" viewBox="0 0 210 110" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3"><circle cx="55" cy="55" r="50"/>'
+            f'<circle cx="55" cy="55" r="33" stroke-width="1.5"/>{wave}<g fill="currentColor" stroke="none" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700">'
+            f'<text x="55" y="53" font-size="17">{esc(big)}</text><text x="55" y="69" font-size="12">{esc(small)}</text><text x="55" y="18.5" font-size="10">STAMPEDE</text>'
+            '<text x="55" y="100" font-size="10">USA</text></g></svg>')
+
+
+def sized(path):
+    size = image_size(os.path.join(HERE, *path.split("/")))
+    return f' width="{size[0]}" height="{size[1]}"' if size else ""
+
+
+def update_play_home(rows, imgs, pool, now, avoid=()):
+    """Home's stampede (at most two per category) and today's stamp. Returns (the stampede's items, today's item)."""
+    day = (now - datetime.timedelta(hours=5)).date()             # the shop's day, not London's
+    herd, cats, by = [], {}, {r["item"]: r["category"] for r in rows}
+    # one stamp or one pane (a title with one plain year), not an album or a mixed lot, when there is one to show
+    today = next((e for e in dealt([e for e in pool if e.get("y")], day, "today") if e["i"] not in avoid), None) or (pool[0] if pool else None)
+    for e in dealt(pool, day, "stampede"):
+        c = by[e["i"]]
+        if e is not today and e["i"] not in avoid and cats.get(c, 0) < 2 and len(herd) < HERD_COUNT:
+            cats[c] = cats.get(c, 0) + 1
+            herd.append(e)
+    one = lambda e: f"{THUMB_1X_DIR}/{os.path.basename(e['p'])}" if card_srcset(e["i"], imgs) else e["p"]
+    home = os.path.join(HERE, "index.html")
+    replace_block(home, HERD_START, HERD_END, [
+        f'<li><a href="catalog/item/{esc(e["i"])}.html"><span class="st"><img src="{esc(one(e))}"{sized(one(e))} alt="{esc(e["t"])}" loading="lazy"></span></a></li>'
+        for e in herd])
+    replace_block(home, TODAY_START, TODAY_END, [
+        f'<div class="pull" data-item="{esc(today["i"])}">',
+        f'  <div class="mount"><a href="catalog/item/{esc(today["i"])}.html"><span class="st"><img src="{esc(today["p"])}"{sized(today["p"])} alt="{esc(today["t"])}" loading="lazy"></span></a>'
+        f'{postmark(f"{day:%b} {day.day}".upper(), str(day.year))}</div>',
+        f'  <div aria-live="polite"><h3>{esc(today["h"])}</h3><p class="what">{esc(today["t"])}</p><p class="tale">{esc(today["s"])}</p>',
+        f'    <div class="go"><a class="btn alt see" href="catalog/item/{esc(today["i"])}.html">See it up close</a><button class="btn alt again" type="button" hidden>Pull another stamp</button></div></div>',
+        "</div>"] if today else [])
+    return [e["i"] for e in herd], today["i"] if today else ""
+
+
+def years_data(entries):
+    """What the birth-year finder reads. years: {year: [[Scott number, name, issue page, picture, its credit, its source]]};
+    days: {"month-day": [[Scott number, name, issue page, year]]} for the numbers whose full issue date is known."""
+    years, days = {}, {}
+    for e in entries:
+        found = ANY_YEAR.findall(e["y"])
+        if len(set(found)) != 1 or not e["n"]:
+            continue                                   # undated, or a span of years: no single birth year
+        pic = e.get("p", "") if not e.get("grp") and not e.get("sh") else ""
+        by = ("Our own photo" if e.get("own") else e.get("by", "")) if pic else ""
+        years.setdefault(found[0], []).append([e["k"], e["n"], e.get("u", ""), pic, by, e.get("m", "") if pic and not e.get("own") else ""])
+        d = FULL_DATE.fullmatch(e["y"].strip())
+        if d:
+            key = f"{datetime.datetime.strptime(d[1], '%B').month}-{int(d[2])}"
+            days.setdefault(key, []).append([e["k"], e["n"], e.get("u", ""), int(d[3])])
+    return {"years": years, "days": days}
+
+
+def build_play(pool, years):
+    n = sum(1 for e in pool if e.get("y"))
+    out = head("Play: guess the stamp's year and find your birth-year stamps | StampedeUSA",
+               "Five mystery stamps a day: can you guess the year? Then find the U.S. stamps issued the year you were born. Free, with no sign-up.",
+               f"{SITE}/{PLAY_PAGE}", OG_IMAGE, current="Play").replace("<body>\n", '<body class="play">\n', 1)
+    out = out.replace('<link rel="stylesheet" href="/assets/modern.css">', PLAY_CSS, 1)
+    span = sorted(years["years"], reverse=True)
+    opts = "".join(f"<option{' selected' if y == '1955' else ''}>{y}</option>" for y in span)
+    months = "".join(f'<option value="{m}">{datetime.date(2024, m, 1):%B}</option>' for m in range(1, 13))
+    days = "".join(f"<option>{d}</option>" for d in range(1, 32))
+    out += f"""  <section class="hero">
+    <h1>Come out and play.</h1>
+    <p class="lede">Guess the years of five stamps from our own shelf, then meet the stamps that share your birth year.</p>
+  </section>
+  <section class="sect" id="five" aria-labelledby="five-h"><h2 id="five-h">The Daily Five</h2>
+    <p class="lede">Five mystery stamps, four years to choose from. A new five gallops in every day.</p>
+    <div class="quiz" id="quiz"><p>Dealing today's stamps...</p></div>
+    <noscript><p class="note">The game needs JavaScript. <a href="/catalog/">Browse the catalog</a> instead.</p></noscript>
+    <p class="note">Every answer is the year in the listing's own title. {n} stamps are in the deck today.</p>
+  </section>
+  <section class="sect" id="birthday" aria-labelledby="bd-h"><h2 id="bd-h">Stamps from your birth year</h2>
+    <p class="lede">Pick a year, yours or a friend's. Add the day and we will look for a stamp with the same birthday.</p>
+    <div class="when">
+      <label>Year<select id="yr">{opts}</select></label>
+      <label>Month (optional)<select id="mo"><option value="">Any</option>{months}</select></label>
+      <label>Day (optional)<select id="dy"><option value="">Any</option>{days}</select></label>
+      <button class="btn" id="look" type="button">Find my stamps</button>
+    </div>
+    <p class="note">Your picks stay on this page. Nothing is sent or saved.</p>
+    <div class="found" id="found"></div>
+  </section>
+"""
+    return out + FOOT + '<script src="/assets/play.js" defer></script>\n' + CF_BEACON + "</body>\n</html>\n"
+
+
 def main():
     # the console on Windows is cp1252: a title with a character outside it must not stop the build
     if hasattr(sys.stdout, "reconfigure"):
@@ -1885,10 +2036,15 @@ def main():
     research = research_data(rows, imgs, meta, issues, stories, about, keys, shelf)
     write(os.path.join(HERE, RESEARCH_DATA), json.dumps(research, ensure_ascii=False, separators=(",", ":")) + "\n")
     us = load_us()
-    write(os.path.join(HERE, US_DATA), json.dumps({"stamps": us_data(rows, imgs, issues, us)}, ensure_ascii=False,
-                                                  separators=(",", ":")) + "\n")
+    entries = us_data(rows, imgs, issues, us)
+    write(os.path.join(HERE, US_DATA), json.dumps({"stamps": entries}, ensure_ascii=False, separators=(",", ":")) + "\n")
+    pool, years = play_pool(rows, imgs, stories, issues, us), years_data(entries)
+    for name, data in ((PLAY_DATA, {"as_of": lastmod, "pool": pool}), (YEARS_DATA, years)):
+        write(os.path.join(HERE, name), json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n")
+    write(os.path.join(HERE, PLAY_PAGE), build_play(pool, years))
     write(os.path.join(HERE, RESEARCH_PAGE), build_research(research, guides))
     sheet, sheet_faces = update_home_sheet(rows, imgs, avoid=set(newest))
+    update_play_home(rows, imgs, pool, now, avoid=set(newest) | sheet_faces)
     used = set(newest) | sheet_faces
     tiles, about_faces = about_tiles(rows, imgs, avoid=used)
     replace_block(os.path.join(HERE, "about.html"), ABOUT_START, ABOUT_END, tiles)
