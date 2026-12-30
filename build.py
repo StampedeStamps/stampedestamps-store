@@ -26,7 +26,7 @@ page also depends on the clock (auctions that have ended drop off); STORE_BUILD_
 
     python build.py
 """
-import csv, datetime, hashlib, html, json, os, re, shutil, sys
+import csv, datetime, hashlib, html, io, json, os, re, shutil, sys
 from urllib.parse import urlparse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -105,8 +105,10 @@ def slug(s):
 
 
 def read_csv(path):
+    # Level the line endings first: a story cell with a blank line in it is CRLF in a Windows checkout and LF in others,
+    # and the same data must build the same bytes from both.
     with open(path, encoding="utf-8-sig", newline="") as f:
-        return list(csv.DictReader(f))
+        return list(csv.DictReader(io.StringIO(f.read().replace("\r\n", "\n"), newline="")))
 
 
 def load():
