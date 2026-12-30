@@ -858,24 +858,24 @@ class BuildTests(unittest.TestCase):
         # Douglas 2026-12-21: eight shop pictures, no captions, never on a page that shows an item for sale as if it were
         # stock. Every picture is offered at 480, 768 and 1280 px, says what it shows, and keeps its box while it loads.
         d = os.path.join(ROOT, "images", "shop")
-        cap = {480: 40 * 1024, 640: 60 * 1024, 768: 80 * 1024, 1280: 210 * 1024}
-        used, small, want = set(), set(), {"index.html": 1, "about.html": 7, "shop.html": 1, "feedback.html": 1}
+        cap = {480: 40 * 1024, 640: 60 * 1024, 768: 80 * 1024, 960: 130 * 1024, 1280: 210 * 1024}
+        used, extra, want = set(), set(), {"index.html": 1, "about.html": 7, "shop.html": 1, "feedback.html": 1}
         for page in build.PAGES:
             h = read(page)
             tags = re.findall(r'<img src="images/shop/[^>]*>', h)
             self.assertEqual(len(tags), want.get(page, 0), page)
             self.assertEqual(h.count("<figcaption"), 0, page)
-            widths = (480, 640, 768, 1280) if page == "about.html" else (480, 768, 1280)   # 640: About on a phone (2026-12-29)
+            # 640: About on a phone (2026-12-29). 960: the Home banner on a laptop (2026-12-30)
+            widths = {"about.html": (480, 640, 768, 1280), "index.html": (480, 768, 960, 1280)}.get(page, (480, 768, 1280))
             for tag in tags:
                 name = re.match(r'<img src="images/shop/([a-z-]+)-768\.webp"', tag).group(1)
                 used.add(name)
-                if 640 in widths:
-                    small.add(name)
+                extra.update((name, w) for w in widths if w not in (480, 768, 1280))
                 self.assertEqual(re.search(r'srcset="([^"]*)"', tag).group(1),
                                  ", ".join(f"images/shop/{name}-{w}.webp {w}w" for w in widths))
                 self.assertRegex(tag, r' sizes="[^"]+" width="1280" height="720" alt="[^"]{20,}"')
         self.assertEqual(sorted(os.listdir(d)),
-                         sorted(f"{n}-{w}.webp" for n in used for w in cap if w != 640 or n in small))
+                         sorted([f"{n}-{w}.webp" for n in used for w in (480, 768, 1280)] + [f"{n}-{w}.webp" for n, w in extra]))
         for f in os.listdir(d):
             p, w = os.path.join(d, f), int(f[:-5].rsplit("-", 1)[1])
             with open(p, "rb") as fh:
