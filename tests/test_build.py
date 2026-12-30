@@ -1,5 +1,5 @@
 """Checks for build.py (run: python -m unittest discover -s tests). Douglas 2026-10-11: no prices, one catalog."""
-import csv, datetime, hashlib, html, json, os, re, shutil, subprocess, sys, unittest
+import csv, datetime, hashlib, html, json, os, re, shutil, subprocess, sys, tempfile, unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -29,6 +29,16 @@ def build_site():
     subprocess.run([sys.executable, os.path.join(ROOT, "build.py")], check=True, capture_output=True, env=env)
 
 
+def text_of(path):
+    with open(path, encoding="utf-8") as f:
+        return f.read()
+
+
+def bytes_of(path):
+    with open(path, "rb") as f:
+        return f.read()
+
+
 def tree_hash():
     h = hashlib.sha256()
     for base in ("catalog",):
@@ -36,9 +46,9 @@ def tree_hash():
             for f in sorted(fs):
                 p = os.path.join(dp, f)
                 h.update(p[len(ROOT):].encode())
-                h.update(open(p, "rb").read())
+                h.update(bytes_of(p))
     for f in ("sitemap.xml", "robots.txt"):
-        h.update(open(os.path.join(ROOT, f), "rb").read())
+        h.update(bytes_of(os.path.join(ROOT, f)))
     return h.hexdigest()
 
 
@@ -62,7 +72,7 @@ def moved_pages():
 
 
 def read(name):
-    return open(os.path.join(ROOT, name), encoding="utf-8").read()
+    return text_of(os.path.join(ROOT, name))
 
 
 def block(text, start):
@@ -116,12 +126,12 @@ class BuildTests(unittest.TestCase):
 
     def test_item_page_links_its_own_listing(self):
         for r in self.rows:
-            text = open(os.path.join(ROOT, "catalog", "item", f"{r['item']}.html"), encoding="utf-8").read()
+            text = text_of(os.path.join(ROOT, "catalog", "item", f"{r['item']}.html"))
             self.assertIn(f'href="https://www.ebay.com/itm/{r["item"]}"', text, r["item"])
 
     def test_no_price_outside_titles(self):
         for p in pages() + [os.path.join(ROOT, f) for f in build.PAGES]:
-            text = open(p, encoding="utf-8").read()
+            text = text_of(p)
             for t in self.titles:                       # titles may carry a face value; strip them first
                 text = text.replace(t, "")
             self.assertNotIn("$", text, os.path.basename(p))
@@ -129,7 +139,7 @@ class BuildTests(unittest.TestCase):
 
     def test_internal_links_and_images_exist(self):
         for p in pages():
-            text = open(p, encoding="utf-8").read()
+            text = text_of(p)
             for ref in re.findall(r'(?:href|src)="(/[^"#?]*)', text):
                 path = ref.lstrip("/")
                 if path in ("", "catalog/"):
@@ -151,7 +161,7 @@ class BuildTests(unittest.TestCase):
         self.assertRegex(build.CF_BEACON_TOKEN, r"^[0-9a-f]{32}$")
         tag = build.CF_BEACON.strip()
         for p in pages() + [os.path.join(ROOT, f) for f in build.PAGES]:
-            text = open(p, encoding="utf-8").read()
+            text = text_of(p)
             self.assertEqual(text.count("static.cloudflareinsights.com/beacon.min.js"), 1, os.path.basename(p))
             self.assertIn(tag, text, os.path.basename(p))
             self.assertLess(text.index(tag), text.index("</body>"), os.path.basename(p))
@@ -169,7 +179,7 @@ class BuildTests(unittest.TestCase):
         top = [os.path.join(ROOT, f) for f in sorted(os.listdir(ROOT)) if f.endswith(".html")]
         self.assertGreaterEqual(len(top), 8)    # index, shop, sale, about, feedback, 404, privacy, rhyme-book
         for p in pages() + top:
-            text = open(p, encoding="utf-8").read()
+            text = text_of(p)
             name = os.path.basename(p)
             self.assertEqual(text.count(build.CF_BEACON_TAG + build.CF_BEACON_SWITCH), 1, name)
             self.assertEqual(text.count("static.cloudflareinsights.com"), 1, name)   # the address once: the switch repeats nothing
@@ -206,7 +216,7 @@ class BuildTests(unittest.TestCase):
         for r in self.rows:
             if r["item"] not in self.imgs:
                 continue
-            text = open(os.path.join(ROOT, "catalog", "item", f"{r['item']}.html"), encoding="utf-8").read()
+            text = text_of(os.path.join(ROOT, "catalog", "item", f"{r['item']}.html"))
             main = re.search(r'<div class="item-stamp[^"]*"><div class="frame"><span class="ph">(<img [^>]+>)', text)
             self.assertIsNotNone(main, r["item"])
             tag = main.group(1)
@@ -236,11 +246,11 @@ class BuildTests(unittest.TestCase):
     def test_item_buy_column_has_one_ebay_button(self):
         # W10: the button lives in the "buy" column; on phones the CSS shows it straight under the title
         for r in self.rows:
-            text = open(os.path.join(ROOT, "catalog", "item", f"{r['item']}.html"), encoding="utf-8").read()
+            text = text_of(os.path.join(ROOT, "catalog", "item", f"{r['item']}.html"))
             col = text[text.index('<div class="buy">'):text.index("</div>", text.index('<div class="buy">'))]
             self.assertEqual(col.count('class="btn"'), 1, r["item"])
             self.assertIn(f'href="https://www.ebay.com/itm/{r["item"]}" target="stampede_ebay"', col, r["item"])
-        css = open(os.path.join(ROOT, "assets", "catalog.css"), encoding="utf-8").read()
+        css = text_of(os.path.join(ROOT, "assets", "catalog.css"))
         self.assertIn(".buy .facts { order: 1; }", css)
         self.assertIn(".buy { display: block; }", css)
 
@@ -277,7 +287,7 @@ class BuildTests(unittest.TestCase):
         for r in self.rows:
             if r["item"] not in self.imgs:
                 continue
-            text = open(os.path.join(ROOT, "catalog", "item", f"{r['item']}.html"), encoding="utf-8").read()
+            text = text_of(os.path.join(ROOT, "catalog", "item", f"{r['item']}.html"))
             full = self.imgs[r["item"]]
             self.assertIn(f'<div class="frame"><span class="ph"><img src="/{full}"', text, r["item"])
             self.assertIn(f'<meta property="og:image" content="{build.SITE}/{full}">', text, r["item"])
@@ -554,7 +564,7 @@ class BuildTests(unittest.TestCase):
     def test_canonicals_unique(self):
         seen = {}
         for p in pages():
-            m = re.search(r'<link rel="canonical" href="([^"]+)"', open(p, encoding="utf-8").read())
+            m = re.search(r'<link rel="canonical" href="([^"]+)"', text_of(p))
             self.assertIsNotNone(m, p)
             self.assertNotIn(m.group(1), seen, f"{p} and {seen.get(m.group(1))}")
             seen[m.group(1)] = p
@@ -565,10 +575,10 @@ class BuildTests(unittest.TestCase):
         self.assertEqual(first, tree_hash())
 
     def test_shop_category_links_open_nonempty_filters(self):
-        shop = open(os.path.join(ROOT, "shop.html"), encoding="utf-8").read()
+        shop = text_of(os.path.join(ROOT, "shop.html"))
         block = shop[shop.index("<!-- CATALOG-CATEGORIES:START"):shop.index("<!-- CATALOG-CATEGORIES:END -->")]
         cats = re.findall(r'href="catalog/\?cat=([a-z0-9-]+)"', block)
-        index = open(os.path.join(ROOT, "catalog", "index.html"), encoding="utf-8").read()
+        index = text_of(os.path.join(ROOT, "catalog", "index.html"))
         live = set(re.findall(r'data-c="([a-z0-9-]+)"', index))
         self.assertTrue(cats, "no category links in the Shop block")
         self.assertEqual(len(cats), len(set(cats)), "duplicate category link")
@@ -578,11 +588,11 @@ class BuildTests(unittest.TestCase):
         self.assertNotIn("stampede-stories", block)
 
     def test_home_category_sheet_tiles_have_photos_and_live_filters(self):
-        home = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
+        home = text_of(os.path.join(ROOT, "index.html"))
         block = home[home.index("<!-- CATEGORY-SHEET:START"):home.index("<!-- CATEGORY-SHEET:END -->")]
         cats = re.findall(r'href="catalog/\?cat=([a-z0-9-]+)"', block)
         imgs = re.findall(r'src="(images/(?:catalog|thumbs)/\d+(?:-e)?\.jpg)"', block)
-        index = open(os.path.join(ROOT, "catalog", "index.html"), encoding="utf-8").read()
+        index = text_of(os.path.join(ROOT, "catalog", "index.html"))
         live = set(re.findall(r'data-c="([a-z0-9-]+)"', index))
         self.assertEqual(len(cats), 8, "Home category sheet must have eight tiles")
         self.assertEqual(len(imgs), 8, "every category tile needs a photo")
@@ -593,7 +603,7 @@ class BuildTests(unittest.TestCase):
             self.assertTrue(os.path.exists(os.path.join(ROOT, p)), p)
 
     def test_home_newly_listed_is_twelve_newest_with_photos(self):
-        home = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
+        home = text_of(os.path.join(ROOT, "index.html"))
         block = home[home.index("<!-- NEWLY-LISTED:START"):home.index("<!-- NEWLY-LISTED:END -->")]
         items = re.findall(r'href="catalog/item/(\d+)\.html"', block)
         imgs = re.findall(r'src="(images/(?:catalog|thumbs)/\d+(?:-e)?\.jpg)"', block)
@@ -608,7 +618,7 @@ class BuildTests(unittest.TestCase):
         self.assertEqual(items, sorted(items, reverse=True), "newest first")
 
     def test_sitemap_lists_every_item(self):
-        sm = open(os.path.join(ROOT, "sitemap.xml"), encoding="utf-8").read()
+        sm = text_of(os.path.join(ROOT, "sitemap.xml"))
         for r in self.rows:
             self.assertIn(f"/catalog/item/{r['item']}.html</loc>", sm)
 
@@ -630,7 +640,7 @@ class BuildTests(unittest.TestCase):
         got = {}
         for p in moved_pages():
             old = os.path.basename(p)[:-5]
-            t = open(p, encoding="utf-8").read()
+            t = text_of(p)
             new = re.search(r'<meta name="stampede-moved-to" content="(\d+)">', t).group(1)
             got[old] = new
             url = f"/catalog/item/{new}.html"
@@ -648,7 +658,7 @@ class BuildTests(unittest.TestCase):
     def test_moved_record_is_sorted_lf_and_never_lists_a_live_listing(self):
         # LF holds after ANY build, however git checked the file out: build.py writes the record on every run
         # (MovedPageRuleTests.test_a_windows_checkout_of_the_record_loads_the_same_and_is_rewritten_lf)
-        raw = open(os.path.join(ROOT, *build.MOVED_CSV.split(os.sep)), "rb").read()
+        raw = bytes_of(os.path.join(ROOT, *build.MOVED_CSV.split(os.sep)))
         self.assertNotIn(b"\r", raw)
         recs = list(csv.DictReader(raw.decode("utf-8").splitlines()))
         self.assertEqual(list(recs[0]), ["item", "title", "removed"])
@@ -920,7 +930,7 @@ class BuildTests(unittest.TestCase):
         w, h, n = png_size("images/apple-touch-icon.png")
         self.assertEqual((w, h), (180, 180)); self.assertLess(n, 40 * 1024)
         hand = [(name, read(name), "images/") for name in build.PAGES]
-        built = [(p[len(ROOT) + 1:], open(p, encoding="utf-8").read(), "/images/") for p in pages()]
+        built = [(p[len(ROOT) + 1:], text_of(p), "/images/") for p in pages()]
         for name, t, pre in hand + built:
             head = t[:t.index("</head>")]
             self.assertEqual(re.findall(r'<link rel="icon" href="([^"]+)" type="image/png" sizes="32x32">', head), [pre + "icon-32.png"], name)
@@ -935,7 +945,7 @@ class BuildTests(unittest.TestCase):
         css = read("assets/catalog.css")
         self.assertIn(f'url("/{font}")', css)
         hand = [(name, read(name), font) for name in build.PAGES]
-        built = [(p[len(ROOT) + 1:], open(p, encoding="utf-8").read(), "/" + font) for p in pages()]
+        built = [(p[len(ROOT) + 1:], text_of(p), "/" + font) for p in pages()]
         for name, t, want in hand + built:
             head = t[:t.index("</head>")]
             self.assertEqual(re.findall(r'<link rel="preload" href="([^"]+)" as="font" type="font/woff2" crossorigin>', head), [want], name)
@@ -966,7 +976,7 @@ class BuildTests(unittest.TestCase):
         self.assertEqual(home["url"], f"{build.SITE}/")
         self.assertIn(build.STORE, home["sameAs"])
         for p in pages()[1:]:
-            self.assertNotIn("application/ld+json", open(p, encoding="utf-8").read(), os.path.basename(p))
+            self.assertNotIn("application/ld+json", text_of(p), os.path.basename(p))
 
     def test_counts_agree_with_what_the_filters_show(self):
         # W13 (2026-10-17): every number a visitor sees counts listings, and so does the catalog's counter (listings
@@ -1014,7 +1024,7 @@ class BuildTests(unittest.TestCase):
         self.assertTrue(os.path.exists(os.path.join(ROOT, "assets", "modern.css")))
         hand = [(name, read(name), "assets/modern.css") for name in build.PAGES + ["rhyme-book.html", "privacy.html"]]
         hand.append(("404.html", read("404.html"), "/assets/modern.css"))
-        built = [(p[len(ROOT) + 1:], open(p, encoding="utf-8").read(), "/assets/modern.css") for p in pages()]
+        built = [(p[len(ROOT) + 1:], text_of(p), "/assets/modern.css") for p in pages()]
         built.append(("research.html", read("research.html"), "/assets/modern.css"))
         for name, t, want in hand + built:
             head = t[:t.index("</head>")]
@@ -1103,6 +1113,17 @@ class BuildTests(unittest.TestCase):
                 self.assertTrue(os.path.exists(os.path.join(ROOT, *s["p"].strip("/").split("/"))), s["p"])
                 self.assertEqual(s["p"].startswith("/images/us/"), "own" not in s, s["k"])
 
+    def test_a_csv_reads_the_same_with_either_line_ending(self):
+        with tempfile.TemporaryDirectory() as d:
+            got = []
+            for eol in (b"\n", b"\r\n"):
+                p = os.path.join(d, "s.csv")
+                with open(p, "wb") as f:
+                    f.write(b'title,story\nA,"One.\n\nTwo."\n'.replace(b"\n", eol))
+                got.append(build.read_csv(p))
+            self.assertEqual(got[0], [{"title": "A", "story": "One.\n\nTwo."}])
+            self.assertEqual(got[0], got[1])
+
     def test_research_data_is_the_same_on_every_build(self):
         first = read("assets/research.json")
         rows_, imgs, meta = build.load()
@@ -1155,7 +1176,7 @@ class BuildTests(unittest.TestCase):
         about = build.load_about()
         shown = 0
         for r in self.rows:
-            text = open(os.path.join(ROOT, "catalog", "item", f"{r['item']}.html"), encoding="utf-8").read()
+            text = text_of(os.path.join(ROOT, "catalog", "item", f"{r['item']}.html"))
             mapped = titles.get(r["title"]) or []
             # 2026-12-22: a listing with its own checked fact list keeps that list (it links to the issue pages instead;
             # tests/test_five.py); the issue box is for a listing that has none
