@@ -1,0 +1,166 @@
+scott,donor,differs
+19,6,perforation
+80,76,grill
+81,71,grill
+82,65,grill
+164,153,paper and printing
+167,156,special printing
+170,195,"paper, special printing"
+192,182,"special printing, no gum"
+269,254,watermark
+270,255,watermark
+271,256,watermark
+273,258,watermark
+318,316,coil perforated in the other direction
+333,376,watermark
+335,378,watermark
+349,388,"coil direction, watermark or paper"
+354,465,"coil, watermark"
+355,378,coil
+358,388,"bluish paper, coil"
+359,376,bluish paper
+360,465,"bluish paper, perforation, watermark"
+361,378,bluish paper
+362,429,bluish paper
+363,380,bluish paper
+365,339,bluish paper
+371,370,imperforate
+379,429,"watermark, perforation"
+386,388,"perforation, coil or watermark"
+389,376,"watermark, perforation or coil"
+391,388,"perforation, coil or watermark"
+393,388,"perforation, coil or watermark"
+394,376,"watermark, perforation or coil"
+395,427,"watermark, perforation or coil"
+396,378,"watermark, perforation or coil"
+407,430,"watermark, perforation"
+410,424,"coil, perforation"
+411,463,"coil, watermark"
+412,424,"coil, perforation"
+413,463,"coil, watermark"
+440,421,"watermark, perforation"
+441,424,"coil, perforation"
+442,463,"coil, watermark"
+443,424,"coil, perforation"
+444,463,"coil, watermark"
+445,464,"coil, watermark"
+446,427,"coil, perforation"
+447,428,"coil, perforation"
+448,424,"coil, perforation"
+450,463,"coil, die type III"
+452,424,"coil, perforation"
+455,463,"coil, die type III"
+456,464,"coil, watermark"
+457,427,"coil, perforation"
+458,428,"coil, perforation"
+459,463,imperforate coil
+468,429,watermark
+474,417,"watermark, perforation"
+475,418,"watermark, perforation"
+476,515,perforation
+478,460,watermark
+482,463,imperforate
+483,464,imperforate
+484,464,"imperforate, die type II"
+486,424,"coil, watermark"
+487,463,"coil, die type"
+488,463,"coil, die type"
+489,464,coil
+490,424,"coil, watermark"
+491,463,"coil, die type"
+492,463,"coil, die type"
+493,464,"coil, die type"
+494,464,"coil, die type"
+495,465,coil
+497,416,"watermark, perforation"
+498,424,"watermark, perforation"
+506,429,"watermark, perforation"
+510,416,"watermark, perforation"
+512,417,"watermark, perforation"
+518,423,"watermark, perforation"
+526,463,"offset printing, die type"
+527,463,"offset printing, die type"
+528,463,"offset printing, die type"
+529,464,"offset printing, die type"
+531,424,"offset printing, imperforate"
+533,463,"offset printing, imperforate"
+534,463,"offset printing, imperforate"
+536,525,perforation
+538,424,"rotary press, perforation, watermark"
+542,424,"rotary press, perforation, watermark"
+543,424,"rotary press, perforation, watermark"
+544,424,"rotary press, perforation, watermark"
+545,424,"rotary press, perforation, watermark"
+577,554,imperforate
+583,554,perforation
+584,555,perforation
+585,556,perforation
+587,558,perforation
+588,559,perforation
+589,560,perforation
+590,561,perforation
+602,557,coil
+655,654,perforation and rotary printing
+686,684,coil
+687,685,coil
+721,720,"coil, perf. 10 vertically"
+722,720,"coil, perf. 10 horizontally"
+753,733,special printing
+756,740,imperforate special printing
+757,741,imperforate special printing
+759,743,imperforate special printing
+760,744,imperforate special printing
+761,745,imperforate special printing
+762,746,imperforate special printing
+763,747,imperforate special printing
+764,748,imperforate special printing
+765,749,imperforate special printing
+768,735,special printing with gutters (pane of 6)
+839,804,"coil, perf. 10 vertically"
+840,805,"coil, perf. 10 vertically"
+841,806,"coil, perf. 10 vertically"
+842,807,"coil, perf. 10 vertically"
+845,810,coil
+846,811,coil
+847,815,coil
+848,804,"coil, perf. 10 horizontally"
+849,805,"coil, perf. 10 horizontally"
+850,806,"coil, perf. 10 horizontally"
+851,807,"coil, perf. 10 horizontally"
+1058,1036,coil
+1059,1037,coil
+1059a,1048,coil
+1225,1209,coil
+1229,1213,coil
+1298,1284,coil
+1305c,1294,coil
+1305e,1288,coil
+1401,1393,coil
+1402,1395,coil; donor is booklet single
+1519,1509,coil
+1520,1510,coil
+1617,1592,coil
+1618,1595,coil; donor is booklet single
+1625,1622,coil
+1811,1581,coil
+2458,2457,printing method
+2887,2881,self-adhesive ATM booklet instead of water-activated sheet; black G
+3432,3431,die cut 11 1/2x11 instead of 11
+3434,3433,"Type II, 2003 date; die cut"
+3637,3630,ATM panel; die cut; date per some sources 2003
+3966,3965,"self-adhesive pane, die cut 11 1/4x11, microprinting"
+3967,3965,water-activated coil
+3968,3965,"coil, die cut 8 1/2"
+3969,3965,"coil, die cut 10 1/4"
+3970,3965,"coil, die cut 9 3/4"
+3972,3965,"convertible booklet, die cut 11 1/4x10 3/4"
+3973,3965,"convertible booklet, die cut 10 1/2x10 3/4"
+3974,3965,vending booklet
+3975,3965,"ATM pane, die cut 8"
+3756,3612,"self-adhesive sheet instead of coil, 2004 date"
+3769,3447,water-activated coil instead of self-adhesive
+3770,3520,2003 date; die cut; printer
+4802,4672,"water-activated coil, 2013 date instead of 2012"
+5035,4529,"offset printing, 2014 year date instead of 2011"
+5177,5038,pane of 20 instead of coil
+5178,5039,pane of 20 instead of coil
