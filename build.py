@@ -1292,6 +1292,9 @@ US_DATA, US_PICS = os.path.join("assets", "us_stamps.json"), "images/us"
 US_TITLE = re.compile(r"Scott\s*#\s*([A-Z]{0,4}[1-9]\d{0,3}[A-Za-z]?)\s*\(")
 
 
+US_ART = {}     # data/us_art.csv: {number: the file it shares with its set}. USPS art, used with credit (Douglas)
+
+
 def load_us():
     """{Scott number: its row}: the museum's (data/us_stamps.csv), then data/us_more.csv for numbers it lacks (our own
     photos, and public-domain Wikimedia Commons files that state their Scott number). Empty when the files are missing."""
@@ -1310,6 +1313,12 @@ def load_us():
                     out[r["scott"]] = {"note": "", "credit": "National Postal Museum picture", **r}
             elif r.get("credit") and us_picture(r["scott"]):
                 out[r["scott"]]["credit"] = r["credit"]           # the museum has the record, the picture came from here
+    path = os.path.join(HERE, "data", "us_art.csv")
+    US_ART.clear()
+    for r in read_csv(path) if os.path.exists(path) else []:
+        if r["scott"] in out:
+            US_ART[r["scott"]] = r["file"]
+            out[r["scott"]].update(credit=r["credit"], url=r["url"])
     return out
 
 
@@ -1319,11 +1328,26 @@ US_NOT_STAMP = re.compile(r"\b(cover|fdc|first day|postcard|post card|folded let
 
 def us_picture(key):
     """The picture's address, spelled as the file is on disk: GitHub Pages is case-sensitive, Windows is not."""
-    folder, want = os.path.join(HERE, *US_PICS.split("/")), (key + ".jpg").lower()
-    if not os.path.exists(os.path.join(folder, key + ".jpg")) and not os.path.exists(os.path.join(folder, want)):
+    folder, want = os.path.join(HERE, *US_PICS.split("/")), US_ART.get(key, key + ".jpg").lower()
+    if not os.path.exists(os.path.join(folder, want)):
         return ""
     name = next((f for f in os.listdir(folder) if f.lower() == want), "")
     return f"/{US_PICS}/{name}" if name else ""
+
+
+def us_runs(keys):
+    """["1", "2", "3", "7A"] as "1\u20133, 7A"."""
+    out, run = [], []
+    for k in keys + [""]:
+        if run and k.isdigit() and int(k) == int(run[-1]) + 1:
+            run.append(k)
+            continue
+        if run:
+            out += [f"{run[0]}\u2013{run[-1]}"] if len(run) > 2 else run
+        run = [k] if k.isdigit() else []
+        if k and not run:
+            out.append(k)
+    return ", ".join(out)
 
 
 def us_shared(entries):
@@ -1347,6 +1371,8 @@ def us_shared(entries):
             nums = [int(k) for k in keys if k.isdigit()]
             run = len(nums) == len(keys) and len(keys) > 2 and max(nums) - min(nums) == len(nums) - 1
             text = f"{min(nums)}\u2013{max(nums)}" if run else ", ".join(keys)
+            if len(keys) > 8 and not run:       # a 50-stamp pane split by lettered numbers: say runs, not every one
+                text = us_runs(keys)
             for e in group:
                 e["sh"] = text
 
@@ -1668,7 +1694,7 @@ def build_research(data, guides=()):
   <section class="rgroup" aria-labelledby="deeper-h"><h2 id="deeper-h">Keep researching</h2>
     <ul class="facts">{links}</ul>
     <p class="note">Each picture says where it came from: our own photos, the Smithsonian National Postal Museum (CC0) or a
-      public-domain file on Wikimedia Commons; USPS art is &copy; United States Postal Service. Most numbers from the newer issues have a name and date but no picture yet, and a few hundred
+      public-domain file on Wikimedia Commons; USPS art is &copy; United States Postal Service. Where a picture shows a whole set or pane, the card says so. Some numbers have no picture yet, and a few hundred
       numbers are not listed here: some the catalog skips, others are still to be added.</p>
   </section>
   <section class="rstart" id="rstart" aria-label="What this search reads">
