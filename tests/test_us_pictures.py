@@ -66,12 +66,12 @@ class UsPictures(unittest.TestCase):
     def test_every_picture_is_credited(self):
         self.assertEqual([s["k"] for s in self.refs() if not s.get("by")], [])
 
-    def test_usps_art_is_on_the_page_and_credited(self):
+    def test_shared_art_is_on_the_page_and_credited(self):
         with open(os.path.join(ROOT, "data", "us_art.csv"), encoding="utf-8", newline="") as fh:
             art = {r["scott"].lower(): r for r in csv.DictReader(fh)}
         page = {s["k"].lower(): s for s in self.stamps}
         self.assertEqual([k for k, r in art.items() if page.get(k, {}).get("p") != "/images/us/" + r["file"]
-                          or "United States Postal Service" not in page[k].get("by", "")], [])
+                          or page[k].get("by") != r["credit"]], [])
 
     def test_every_data_row_is_on_the_page(self):
         # rows written 1379a were silently dropped: the number pattern takes an upper-case suffix only
