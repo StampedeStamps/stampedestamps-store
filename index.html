@@ -297,7 +297,8 @@
   </section>
   <script>
   /* The banner's storefront still gains a slow, silent 4-second loop (made 2026-12-22 from the same picture). Only on wide
-     screens, only when the visitor has not asked for less motion or less data, only after the page has loaded, and
+     screens, only when the visitor has not asked for less motion or less data, only after the page has loaded and the
+     visitor has moved, scrolled, touched or pressed a key (so the 750 KB clip is never part of the first screen), and
      with a Pause button. The still stays the picture the page loads with. */
   (function () {
     var box = document.querySelector('.banner .banner-photo'), sec = document.querySelector('.hero.banner');
@@ -306,7 +307,11 @@
     var c = navigator.connection;
     if (c && (c.saveData || /2g/.test(c.effectiveType || ''))) return;
     window.addEventListener('load', function () {
-      setTimeout(function () {
+      var signs = ['pointermove', 'pointerdown', 'keydown', 'scroll', 'touchstart'], started = false;
+      function start() {
+        if (started) return;
+        started = true;
+        signs.forEach(function (n) { window.removeEventListener(n, start); });
         var v = document.createElement('video');
         v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'auto'; v.tabIndex = -1;
         v.setAttribute('aria-hidden', 'true'); v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
@@ -326,7 +331,8 @@
         }, { once: true });
         v.src = 'images/motion/storefront-motion.mp4';
         v.load();
-      }, 1500);
+      }
+      signs.forEach(function (n) { window.addEventListener(n, start, { passive: true }); });
     });
   })();
   </script>
