@@ -508,10 +508,10 @@ class BuildTests(unittest.TestCase):
         # Free Rhyme Book joins the menu on every page (Douglas 2026-11-15, "A/B/C ALL THREE APPROVED")
         # Research joins the menu and the header search opens it (Douglas 2026-12-22: "support research on stamps upon
         # keyword search"); it reads every listing the catalog holds, plus the checked facts and the stories
-        want = ["Home", "Shop", "Catalog", "Research", "Sale", "About", "Feedback", "Free Rhyme Book"]
+        want = ["Home", "Shop", "Catalog", "Research", "Play", "Sale", "About", "Feedback", "Free Rhyme Book"]
         current = {"index.html": "Home", "shop.html": "Shop", "sale.html": "Sale", "about.html": "About",
                    "feedback.html": "Feedback", "catalog/index.html": "Catalog",
-                   "rhyme-book.html": "Free Rhyme Book", "research.html": "Research"}
+                   "rhyme-book.html": "Free Rhyme Book", "research.html": "Research", "play.html": "Play"}
         item = os.path.join("catalog", "item", min(f"{r['item']}.html" for r in self.rows))   # a live page, never a moved one
         current[item.replace(os.sep, "/")] = "Catalog"
         for name, here in current.items():
