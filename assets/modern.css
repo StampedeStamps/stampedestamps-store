@@ -345,3 +345,12 @@ button.chip[aria-pressed="true"] { background: #4B006E; border-color: #4B006E; c
 /* 2026-12-29 (site slips): the two columns end level, so this space lifts the Search button to about the store
    card's button, and Tab moves across the banner without jumping back up the page. */
 @media (min-width: 44rem) { .banner .verse { margin-bottom: 2rem; } }
+
+/* 2026-12-30 (site slips): Home's pictures below the first screen load as the visitor nears them. The category and
+   new-listing wells have fixed heights, so nothing shifts. */
+#categories .pic, #new .slot, #new .ph { content-visibility: auto; }
+#today .mount .st { content-visibility: auto; contain-intrinsic-size: auto 14rem auto 12rem; }
+
+/* 2026-12-30 (site slips): on a phone the menu is one sideways line; while a keyboard is in it, it wraps, so the link
+   with the focus is always on screen. */
+@media (max-width: 43.99rem) { .menu ul:has(:focus-visible) { flex-wrap: wrap; } }

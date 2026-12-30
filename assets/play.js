@@ -53,8 +53,15 @@
     });
     gallop(!calm);
     herd.after(whoa);
+    // a stamp reached by keyboard is brought fully onto the screen; the line goes back to its start when focus leaves it
+    herd.addEventListener('focusin', function (e) {
+      if (e.target.matches(':focus-visible')) e.target.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
+    });
+    herd.addEventListener('focusout', function (e) {
+      if (herd.classList.contains('live') && !herd.contains(e.relatedTarget)) herd.scrollLeft = 0;
+    });
     if (window.IntersectionObserver) new IntersectionObserver(function (e) {
-      run.style.visibility = e[e.length - 1].isIntersecting ? '' : 'hidden';
+      herd.classList.toggle('away', !e[e.length - 1].isIntersecting);      // rest off screen, but stay reachable by Tab
     }, { rootMargin: '200px' }).observe(herd);
   }
 
